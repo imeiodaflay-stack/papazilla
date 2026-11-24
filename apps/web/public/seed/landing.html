@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff8f3" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Material gratuito · Papazilla</title>
+    <meta name="description" content="Um material gratuito do Papazilla para deixar a rotina do seu cão mais simples." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="stylesheet" href="/seed/landing.css" />
+  </head>
+  <body>
+    <header class="seed-header">
+      <a href="https://papazilla.app" aria-label="Papazilla, página inicial">
+        <img src="/landing/v2/logo.png" alt="Papazilla" />
+      </a>
+    </header>
+
+    <main id="seed-page" hidden>
+      <section class="hero" aria-labelledby="seed-title">
+        <div class="hero-copy">
+          <p class="eyebrow" id="seed-eyebrow"></p>
+          <h1 id="seed-title"></h1>
+          <p class="description" id="seed-description"></p>
+          <ul class="benefits" id="seed-benefits"></ul>
+
+          <form id="seed-form" class="capture-card" novalidate>
+            <label for="seed-email">Em qual e-mail você quer receber?</label>
+            <div class="capture-row">
+              <input id="seed-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" required />
+              <button type="submit" id="seed-submit"></button>
+            </div>
+            <label class="consent">
+              <input name="consent" type="checkbox" required />
+              <span>Quero receber este material e comunicações do Papazilla. Posso cancelar quando quiser.</span>
+            </label>
+            <div class="honey" aria-hidden="true">
+              <label for="seed-company">Empresa</label>
+              <input id="seed-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+            <p class="form-note">Seus dados serão tratados conforme a nossa <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+            <p class="form-status" id="seed-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <figure class="hero-art">
+          <img id="seed-image" alt="" />
+        </figure>
+      </section>
+
+      <section class="offer" aria-labelledby="offer-title">
+        <div class="offer-copy">
+          <p class="eyebrow">Da próxima lista ao próximo potinho</p>
+          <h2 id="offer-title">O material ajuda hoje.<br />O Papazilla organiza a rotina inteira.</h2>
+          <p>Cadastre seus cães grátis. Quando quiser criar uma receita, o Papazilla calcula as quantidades, organiza a lista de compras e acompanha a fornalha de cada Monstrinho.</p>
+          <ul>
+            <li>Receitas na medida do perfil de cada cão</li>
+            <li>Pesos prontos e crus, porções e suplemento</li>
+            <li>Lista de compras, custo e avisos da próxima fornalha</li>
+          </ul>
+        </div>
+        <aside class="price-card" aria-label="Oferta Papazilla Anual">
+          <span class="plan-tag">Papazilla Anual</span>
+          <strong id="offer-card-price"></strong>
+          <span id="offer-card-detail"></span>
+          <div class="or"><span>ou</span></div>
+          <strong class="pix" id="offer-pix-price"></strong>
+          <p>12 meses de acesso. Nenhuma opção renova automaticamente.</p>
+          <a href="/signup">Cadastrar meu cão grátis</a>
+        </aside>
+      </section>
+    </main>
+
+    <section class="not-found" id="seed-not-found" hidden>
+      <h1>Este material ainda não está disponível.</h1>
+      <p>Confira o endereço recebido ou visite o Papazilla.</p>
+      <a href="https://papazilla.app">Conhecer o Papazilla</a>
+    </section>
+
+    <footer>
+      <img src="/landing/v2/footer-wordmark-white.png" alt="Papazilla" />
+      <nav aria-label="Links do rodapé"><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="mailto:hello@papazilla.app">Contato</a></nav>
+    </footer>
+    <script src="/seed/landing.js" defer></script>
+  </body>
+</html>

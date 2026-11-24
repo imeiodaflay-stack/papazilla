@@ -30,6 +30,14 @@
       "destination": "/guias/:slug/index.html"
     },
     {
+      "source": "/conteudos/:slug",
+      "destination": "/seed/landing.html"
+    },
+    {
+      "source": "/conteudos/:slug/",
+      "destination": "/seed/landing.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app.html"
     }
