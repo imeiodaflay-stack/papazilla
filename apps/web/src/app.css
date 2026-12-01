@@ -4550,6 +4550,71 @@
 .ingredient-card.is-selected i {
   display: grid;
 }
+/* Favoritos (estrela) no assistente de receita — Flay, 2026-12-01. */
+.ingredient-item {
+  position: relative;
+}
+.ingredient-item .ingredient-card {
+  width: 100%;
+  height: 100%;
+  min-height: 68px;
+  padding-right: 2.6rem;
+  grid-template-columns: 1fr;
+}
+.ingredient-item .ingredient-card i {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.55rem;
+}
+.ingredient-fav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  color: var(--pz-ink-label);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 160ms ease-out, transform 160ms ease-out;
+}
+.ingredient-fav:active {
+  transform: scale(0.9);
+}
+.ingredient-fav.is-favorite {
+  color: var(--pz-accent-ink);
+}
+.ingredient-fav:focus-visible {
+  outline: 2px solid var(--pz-focus);
+  outline-offset: -4px;
+}
+.ingredient-section-label {
+  margin: 0.9rem 0 0.45rem;
+  color: var(--pz-ink-label);
+  font: 800 0.75rem / 1.2 var(--pz-font-support);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ingredient-picker > .ingredient-section-label:first-child,
+.ingredient-picker > section:first-child > .ingredient-section-label,
+.ingredient-picker > .ingredient-fav-hint + section > .ingredient-section-label {
+  margin-top: 0;
+}
+.ingredient-fav-hint {
+  margin: 0 0 0.6rem;
+  color: var(--pz-ink-muted);
+  font: 700 0.875rem / 1.35 var(--pz-font-support);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ingredient-fav {
+    transition: none;
+  }
+}
 .skip-card {
   width: 100%;
   min-height: 58px;
@@ -4924,6 +4989,26 @@
 .ingredient-table__row--carbs { --row-accent: #d3a038; }
 .ingredient-table__row--vegetables { --row-accent: var(--pz-verde); }
 .ingredient-table__row--herbs { --row-accent: var(--pz-verde-strong); }
+.ingredient-table__herbs {
+  margin-top: 0.9rem;
+}
+.ingredient-table__herbs h4 {
+  margin: 0 0 0.2rem 0.15rem;
+  font: 800 0.9375rem / 1.3 var(--pz-font-support);
+}
+.ingredient-table__herbs > p {
+  margin: 0 0 0.3rem 0.15rem;
+  color: var(--pz-ink-muted);
+  font: 700 0.8125rem / 1.35 var(--pz-font-support);
+}
+.ingredient-table__herb {
+  grid-template-columns: 1fr;
+  row-gap: 0.15rem;
+}
+.ingredient-table__herb small {
+  color: var(--pz-ink-muted);
+  font: 700 0.8125rem / 1.35 var(--pz-font-support);
+}
 .ingredient-table__row--head {
   margin-top: 0;
   padding: 0 0.65rem 0.15rem;
@@ -5460,6 +5545,52 @@
   color: var(--pz-ink-muted);
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.article-visual {
+  margin: 24px 0 28px;
+  overflow: hidden;
+  border: 1px solid var(--border, #ead8cc);
+  border-radius: 24px;
+  background: #fff8f3;
+}
+
+.article-visual > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.article-visual figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-top: 1px solid #ead8cc;
+  color: #765b50;
+  font: 700 13px/1.45 Inter, sans-serif;
+}
+
+.article-visual figcaption a {
+  flex: none;
+  color: #b84726;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .article-visual {
+    margin-right: -8px;
+    margin-left: -8px;
+    border-radius: 20px;
+  }
+
+  .article-visual figcaption {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
 }
 .article-fact {
   margin: 0.8rem 0 1.2rem;

@@ -19,6 +19,7 @@ import {
   type PaymentCreationResult,
 } from '../lib/subscription.js';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/contact.js';
+import { hasCookedOnce, hasUsedFreeRecipe } from '../lib/access.js';
 import { getUserId } from '../lib/session.js';
 import { getUserProfile } from '../lib/userProfile.js';
 
@@ -80,7 +81,10 @@ export function AssinaturaScreen() {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const { preposition, displayName } = describePet(activePet);
+  const { article, preposition, displayName } = describePet(activePet);
+  // Depois da receita grátis, o paywall fala de continuar, não de começar.
+  const usedFreeRecipe = hasUsedFreeRecipe();
+  const cookedFreeRecipe = usedFreeRecipe && hasCookedOnce();
 
   const [method, setMethod] = useState<PaymentMethod>('credit_card');
   const [installments, setInstallments] = useState<number>(CARD_MAX_INSTALLMENTS);
@@ -200,16 +204,40 @@ export function AssinaturaScreen() {
           <>
             <div className="paywall-hero">
               <div>
-                <h1>A receita do seu Monstrinho começa aqui</h1>
-                <p>Da escolha dos ingredientes à porção no potinho, o Papazilla calcula tudo para vocês.</p>
+                {cookedFreeRecipe ? (
+                  <>
+                    <h1>Pronto para a próxima fornalha {preposition} {displayName}?</h1>
+                    <p>A primeira foi por nossa conta. Para variar as proteínas, ajustar a receita e manter a rotina, assine o Papazilla.</p>
+                  </>
+                ) : usedFreeRecipe ? (
+                  <>
+                    <h1>Quer mais receitas para {article} {displayName}?</h1>
+                    <p>A primeira receita foi por nossa conta e continua salva em Receitas, pronta para a fornalha. Para ajustar e criar novas, assine o Papazilla.</p>
+                  </>
+                ) : (
+                  <>
+                    <h1>A receita do seu Monstrinho começa aqui</h1>
+                    <p>Da escolha dos ingredientes à porção no potinho, o Papazilla calcula tudo para vocês.</p>
+                  </>
+                )}
               </div>
               <span className="paywall-hero__art"><img src={zillaChef} alt="Zilla, o chefao do Papazilla" /></span>
             </div>
 
             <ul className="paywall-benefits" aria-label="Benefícios da assinatura">
-              <li><span aria-hidden="true">✓</span><p><strong>Quantidades personalizadas</strong><small>Peso, rotina e objetivo entram no cálculo.</small></p></li>
-              <li><span aria-hidden="true">✓</span><p><strong>Receita pronta para cozinhar</strong><small>Ingredientes, suplemento, finalização e preparo.</small></p></li>
-              <li><span aria-hidden="true">✓</span><p><strong>Toda a matilha organizada</strong><small>Receitas salvas e histórico de fornalhas.</small></p></li>
+              {usedFreeRecipe ? (
+                <>
+                  <li><span aria-hidden="true">✓</span><p><strong>Receitas novas sempre que quiser</strong><small>Rodízio de proteínas, carboidratos e vegetais, com a porção recalculada.</small></p></li>
+                  <li><span aria-hidden="true">✓</span><p><strong>Ajuste e recozinhe</strong><small>Mudou o peso ou a rotina? A receita acompanha.</small></p></li>
+                  <li><span aria-hidden="true">✓</span><p><strong>Rotina organizada</strong><small>Lista de compras, estoque, custo de cada fornalha e lembretes.</small></p></li>
+                </>
+              ) : (
+                <>
+                  <li><span aria-hidden="true">✓</span><p><strong>Quantidades personalizadas</strong><small>Peso, rotina e objetivo entram no cálculo.</small></p></li>
+                  <li><span aria-hidden="true">✓</span><p><strong>Receita pronta para cozinhar</strong><small>Ingredientes, suplemento, finalização e preparo.</small></p></li>
+                  <li><span aria-hidden="true">✓</span><p><strong>Toda a matilha organizada</strong><small>Receitas salvas e histórico de fornalhas.</small></p></li>
+                </>
+              )}
             </ul>
 
             <section className="paywall-offer" aria-label="Preço da assinatura anual">

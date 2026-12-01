@@ -17,6 +17,8 @@ export function RecipeIngredientTable({ groups, format }: { groups: RecipeGroup[
   const showRaw = format !== 'Quantidade dos alimentos prontos';
   const showCooked = format !== 'Quantidade dos alimentos crus';
   const columns = (showRaw ? 1 : 0) + (showCooked ? 1 : 0);
+  // Ervas não têm peso: aparecem à parte, com a dose por dia (Flay, 2026-12-01).
+  const herbs = groups.find((g) => g.key === 'herbs');
 
   return (
     <div className="ingredient-table">
@@ -35,6 +37,18 @@ export function RecipeIngredientTable({ groups, format }: { groups: RecipeGroup[
           {showCooked ? <strong>{row.cookedGrams !== undefined ? `≈ ${formatGrams(row.cookedGrams)}` : 'Não se aplica'}</strong> : null}
         </div>
       ))}
+      {herbs && herbs.rows.length > 0 ? (
+        <div className="ingredient-table__herbs">
+          <h4>Ervas e especiarias (opcional)</h4>
+          <p>Adições opcionais: use só uma pitada e fique atento às preferências do seu cão. Não entram no peso da receita.</p>
+          {herbs.rows.map((row) => (
+            <div key={row.id} className="ingredient-table__row ingredient-table__row--herbs ingredient-table__herb">
+              <span>{row.label}</span>
+              {row.note ? <small>Por dia: {row.note}</small> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -23,6 +23,8 @@ import { loadSubscriptionForOwner } from './subscription.js';
 import { loadRecipesForOwner } from './recipeRepository.js';
 import { clearRecipeDraft } from './recipeDraft.js';
 import { loadFornalhasForOwner } from './fornalhaStore.js';
+import { loadFreeRecipeGrantForOwner } from './freeRecipeGrant.js';
+import { loadFavoriteIngredientsForOwner } from './favoriteIngredients.js';
 import { isIos, isStandalone, loadNotificationPrefs } from './reminders.js';
 
 const AUTH_KEY = 'papazilla.authenticated';
@@ -73,6 +75,8 @@ async function applySession(user: User | null): Promise<void> {
     loadSubscriptionForOwner(user?.id ?? null),
     loadRecipesForOwner(user?.id ?? null),
     loadFornalhasForOwner(user?.id ?? null),
+    loadFreeRecipeGrantForOwner(user?.id ?? null),
+    loadFavoriteIngredientsForOwner(user?.id ?? null),
     loadNotificationPrefs(user?.id ?? null),
   ]);
 }
@@ -145,6 +149,8 @@ export function setAuthenticated(value: boolean): void {
       void loadPetsForOwner(null);
       void loadRecipesForOwner(null);
       void loadFornalhasForOwner(null);
+      void loadFreeRecipeGrantForOwner(null);
+      void loadFavoriteIngredientsForOwner(null);
       void loadNotificationPrefs(null);
       void supabase.auth.signOut();
     }

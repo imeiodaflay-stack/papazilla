@@ -1,12 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
-  CARBS, FORMULATIONS, ORGANS, PROTEINS, RECIPE_DAYS_MAX, RECIPE_DAYS_MIN,
+  CARBS, FORMULATIONS, HERBS, ORGANS, PROTEINS, RECIPE_DAYS_MAX, RECIPE_DAYS_MIN,
   SUPPLEMENTS, VEGETABLES,
 } from '@papazilla/nutrition-engine';
 import type { FormulationId, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
 import type { StoredPet } from '../apps/web/src/lib/petsStore.js';
 import { derivePredominantProtein, mapExpectedAdultSize, mapPuppyAgeBand } from '../apps/web/src/lib/engineMapping.js';
 import { buildPetPlan, buildSharedRecipe, parseWeightKg } from '../apps/web/src/lib/recipeEngine.js';
+import { LOCKED_RECIPE_MESSAGE, decideRecipeAccess } from '../apps/web/src/lib/recipeAccessRule.js';
 import { HttpError, requireUser, supabaseAdmin } from './_lib/supabaseAdmin.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +59,8 @@ export function validateBody(body: unknown): {
       organs: validateIds(s.organs, new Set(ORGANS.map((it) => it.id)), false),
       carbs: validateIds(s.carbs, new Set(CARBS.map((it) => it.id)), true),
       vegetables: validateIds(s.vegetables, new Set(VEGETABLES.map((it) => it.id)), true),
-      herbs: [],
+      // Ervas: etapa opcional do assistente (desde 2026-12-01).
+      herbs: s.herbs === undefined ? [] : validateIds(s.herbs, new Set(HERBS.map((it) => it.id)), false),
     },
     days: input.days as number,
     format: input.format as string,
@@ -93,9 +95,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { data: sub, error: subError } = await admin.from('subscriptions')
       .select('status,current_period_end').eq('user_id', user.id).maybeSingle();
     if (subError) throw subError;
-    if (!sub || !['active', 'canceled'].includes(sub.status) ||
-        !sub.current_period_end || new Date(sub.current_period_end).getTime() <= Date.now()) {
-      throw new HttpError(403, 'É necessária uma assinatura ativa para criar receitas.');
+    const paid = Boolean(sub && ['active', 'canceled'].includes(sub.status) &&
+      sub.current_period_end && new Date(sub.current_period_end).getTime() > Date.now());
+    // Primeira receita grátis (ver `recipeAccessRule.ts`): sem assinatura, só
+    // enquanto a conta não tem nenhuma receita salva.
+    // Conta as receitas salvas e a marca de receita grátis usada, para que
+    // excluir a receita não libere outra.
+    if (!paid) {
+      const [countRes, grantRes] = await Promise.all([
+        admin.from('recipes').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
+        admin.from('free_recipe_grants').select('user_id').eq('user_id', user.id).maybeSingle(),
+      ]);
+      if (countRes.error) throw countRes.error;
+      // Sem a tabela (migration ainda não aplicada), segue só pela contagem.
+      if (grantRes.error) console.error('[recipes-create] Falha ao ler free_recipe_grants', grantRes.error);
+      const generated = (countRes.count ?? 0) + (grantRes.data ? 1 : 0);
+      if (decideRecipeAccess({ paid: false, recipeCount: generated }) === 'locked') {
+        throw new HttpError(403, LOCKED_RECIPE_MESSAGE);
+      }
     }
     const { data: rows, error: petsError } = await admin.from('pets').select('*')
       .eq('owner_id', user.id).in('id', input.petIds);
@@ -127,6 +144,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       days: input.days, format: input.format, result, pet_plans: petPlans,
     }).select('*').single();
     if (error) throw error;
+    if (!paid) {
+      const { error: grantError } = await admin.from('free_recipe_grants')
+        .upsert({ user_id: user.id, recipe_id: data.id }, { onConflict: 'user_id', ignoreDuplicates: true });
+      if (grantError) console.error('[recipes-create] Falha ao registrar a receita grátis', grantError);
+    }
     return res.status(201).json({ recipe: data });
   } catch (err) {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

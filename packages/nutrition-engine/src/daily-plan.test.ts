@@ -19,7 +19,7 @@ describe('calculateDailyPlan — adulto padrão', () => {
 
   it('reporta a versão do motor', () => {
     expect(plan.engineVersion).toBe(ENGINE_VERSION);
-    expect(ENGINE_VERSION).toBe('1.1.0');
+    expect(ENGINE_VERSION).toBe('1.2.0');
   });
 
   it('12 kg adulto normal => 4,5% e 540 g/dia', () => {

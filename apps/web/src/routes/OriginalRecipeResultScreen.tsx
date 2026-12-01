@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import receitaIcon from '../assets/icons/receita.png';
 import calendarioIcon from '../assets/icons/calendario.png';
@@ -9,8 +9,8 @@ import { findOriginalRecipe } from '../lib/originalRecipes.js';
 import { getActivePet, listPets } from '../lib/petsStore.js';
 import { buildPetPlan, buildSharedRecipe } from '../lib/recipeEngine.js';
 import { formatGrams, mealsCount } from '../lib/recipeDisplay.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
-import { RecipeSaveError, saveRecipe } from '../lib/recipeRepository.js';
+import { recipeAccess } from '../lib/access.js';
+import { saveRecipe } from '../lib/recipeRepository.js';
 import { shareRecipeStoryImage } from '../lib/recipeStoryImage.js';
 import { scaleTreat, treatDailyMax } from '../lib/originalTreats.js';
 import { joinPt } from '../lib/petLabel.js';
@@ -52,6 +52,17 @@ export function OriginalRecipeResultScreen() {
   const [sharing, setSharing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<number>();
+  // Acesso lido na entrada: a receita grátis é salva assim que esta tela é
+  // gerada (ver `recipeAccessRule.ts`) e a tela não deve se bloquear sozinha.
+  const [entryAccess] = useState(() => recipeAccess());
+  const autoSaveStarted = useRef(false);
+
+  useEffect(() => {
+    if (autoSaveStarted.current || entryAccess !== 'free') return;
+    if (!original || original.kind === 'treat' || !original.formula || !recipe || selectedPets.length === 0) return;
+    autoSaveStarted.current = true;
+    void ensureSaved();
+  }, []);
 
   function toast(message: string) {
     window.clearTimeout(toastTimer.current);
@@ -61,7 +72,9 @@ export function OriginalRecipeResultScreen() {
 
   if (!original) return <Navigate to="/papa" replace />;
   if (pets.length === 0 || selectedPets.length === 0) return <Navigate to="/zilla" replace />;
-  if (!hasActiveAccess(getSubscription())) return <Navigate to="/assinatura" state={{ returnTo: 'papa' }} replace />;
+  if (original.kind === 'treat' ? entryAccess !== 'paid' : entryAccess === 'locked') {
+    return <Navigate to="/assinatura" state={{ returnTo: `original:${original.slug}` }} replace />;
+  }
 
   const isTreat = original.kind === 'treat';
   const isPack = selectedPets.length > 1;
@@ -98,33 +111,21 @@ export function OriginalRecipeResultScreen() {
       setSaved(true);
       return created;
     } catch (error) {
-      toast(error instanceof RecipeSaveError && error.status === 403 ? 'Sua assinatura precisa estar ativa para salvar a receita.' : error instanceof Error ? error.message : 'Não foi possível salvar a receita.');
+      toast(error instanceof Error ? error.message : 'Não foi possível salvar a receita.');
       return null;
     } finally {
       setSaving(false);
     }
   }
 
+  // Reaproveita a receita já salva (inclusive a receita grátis, salva ao abrir
+  // esta tela) em vez de gravar outra cópia.
   async function handleSave() {
-    if (!recipe || !original?.formula || saving || saved) return;
-    setSaving(true);
-    try {
-      await saveRecipe({
-        petIds: selectedPets.map((pet) => pet.id), formulation: planChoices.formulation, supplement: planChoices.supplement,
-        selection: { ...original.formula.selection, herbs: [] }, days, format: 'Os dois', result: recipe, petPlans: plans,
-      });
-      setSaved(true);
-      toast('Receita salva para futuras fornalhas!');
-      window.setTimeout(() => navigate('/receitas'), 900);
-    } catch (error) {
-      if (error instanceof RecipeSaveError && error.status === 403) {
-        toast('Sua assinatura precisa estar ativa para salvar a receita.');
-        return;
-      }
-      toast(error instanceof Error ? error.message : 'Não foi possível salvar a receita.');
-    } finally {
-      setSaving(false);
-    }
+    if (saving) return;
+    const created = await ensureSaved();
+    if (!created) return;
+    toast('Receita salva para futuras fornalhas!');
+    window.setTimeout(() => navigate('/receitas'), 900);
   }
   const singlePlan = plans[0]!;
   const singleMealCount = mealOverrides[singlePlan.pet.id] ?? mealsCount(singlePlan.plan, singlePlan.pet);
@@ -151,7 +152,7 @@ export function OriginalRecipeResultScreen() {
           <h1>{title}</h1>
           <p>{intro}</p>
           {!isTreat ? (
-            <button type="button" className="pz-button pz-button--outline" style={{ marginTop: '0.75rem', minHeight: 40, padding: '0 0.9rem', fontSize: '0.875rem' }} onClick={() => navigate(`/papa/original/${original.slug}`)}>
+            <button type="button" className="pz-button pz-button--outline" style={{ marginTop: '0.75rem', minHeight: 40, padding: '0 0.9rem', fontSize: '0.875rem' }} onClick={() => navigate(entryAccess === 'free' ? '/assinatura?returnTo=recipe' : `/papa/original/${original.slug}`)}>
               <PencilIcon size={14} /> Alterar receita
             </button>
           ) : null}

@@ -27,6 +27,7 @@ export function draftFromRecipe(recipe: SavedRecipe, petIds?: string[]): void {
     carbs: recipe.selection.carbs,
     vegetables: recipe.selection.vegetables,
     organs: recipe.selection.organs,
+    herbs: recipe.selection.herbs ?? [],
     supplement: recipe.supplement,
     days: recipe.days,
     format: recipe.format,

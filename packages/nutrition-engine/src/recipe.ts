@@ -68,13 +68,26 @@ function buildNotes(proteins: CatalogItem[], vegetables: CatalogItem[]): RecipeN
         'destampada, para reduzir a formação de cristais de ácido oxálico em cães predispostos.',
     });
   }
-  if (vegetables.some((it) => it.vegLoosens)) {
+  const loosening = vegetables.filter((it) => it.vegLoosens);
+  if (loosening.length > 0) {
+    const names = loosening.map((it, index) => {
+      const name = it.label.replace(/\s*\(.*\)$/, '');
+      return index === 0 ? name : name.toLowerCase();
+    });
+    const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]!}`;
     notes.push({
       code: 'LOOSENS_INTESTINE',
       text:
-        'Abóbora e quiabo ajudam a soltar o intestino: use no máximo 5% da porção ' +
+        `${list} ${loosening.length === 1 ? 'ajuda' : 'ajudam'} a soltar o intestino: use no máximo 5% da porção ` +
         'diária de vegetais com esses itens.',
     });
+  }
+  // Orientações do catálogo (Flay, 2026-12-01): uma nota por código.
+  const seen = new Set<string>();
+  for (const it of [...proteins, ...vegetables]) {
+    if (!it.guidance || seen.has(it.guidance.code)) continue;
+    seen.add(it.guidance.code);
+    notes.push({ code: it.guidance.code, text: it.guidance.text });
   }
   return notes;
 }

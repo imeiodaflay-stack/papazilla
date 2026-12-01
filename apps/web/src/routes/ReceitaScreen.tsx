@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { FormulationId, SupplementId } from '@papazilla/nutrition-engine';
-import { CARBS, FORMULATIONS, MUSCULAR_ORGANS_GUIDANCE, ORGANS, PROTEINS, VEGETABLES, findItem } from '@papazilla/nutrition-engine';
+import { CARBS, FORMULATIONS, HERBS, MUSCULAR_ORGANS_GUIDANCE, ORGANS, PROTEINS, VEGETABLES, findItem } from '@papazilla/nutrition-engine';
 import potinhoIcon from '../assets/icons/potinho.png';
 import infoIcon from '../assets/icons/info.png';
 import { getActivePet, getActivePetId, listPets } from '../lib/petsStore.js';
 import { describePet, joinPt } from '../lib/petLabel.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
+import { recipeAccess } from '../lib/access.js';
 import { derivePredominantProtein, mapCarbFavorites, mapVegetableFavorites } from '../lib/engineMapping.js';
 import { hasSignificantMuscleLoss } from '../lib/muscleCondition.js';
 import { proteinReminders, vegetableReminders } from '../lib/foodPreferences.js';
@@ -29,7 +29,7 @@ import { RecipeResultCard } from '../components/RecipeResultCard.js';
 import { RecipePetSelector } from '../components/RecipePetSelector.js';
 import { useScrollAwareFooter } from '../hooks/useScrollAwareFooter.js';
 import type { SavedRecipe } from '../lib/recipeRepository.js';
-import { EditingBanner, PencilIcon, RecipeNextActions } from '../components/FornalhaUi.js';
+import { EditingBanner, FreeRecipeBanner, PencilIcon, RecipeNextActions } from '../components/FornalhaUi.js';
 
 /**
  * Wizard da receita — fiel à tela "recipe" de `papazilla-prototype` (9 etapas:
@@ -38,7 +38,8 @@ import { EditingBanner, PencilIcon, RecipeNextActions } from '../components/Forn
  * `@papazilla/nutrition-engine` no lugar dos valores ilustrativos do protótipo.
  *
  * Diferenças conscientes do protótipo:
- * - Sem etapa de ervas: o protótipo também não tinha; `selection.herbs` fica
+ * - Etapa de ervas (opcional) desde 2026-12-01, depois das vísceras; antes
+ *   `selection.herbs` ficava
  *   sempre vazio.
  * - Vísceras começam SEM pré-seleção (o protótipo pré-selecionava "Fígado" mas
  *   o botão "pular" não limpava a seleção — um comportamento inconsistente do
@@ -65,8 +66,11 @@ const BATCH_DAY_OPTIONS = [1, 3, 7];
 export function ReceitaScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const subscription = getSubscription();
   const pets = listPets();
+  // Acesso lido na entrada: a receita grátis é salva ao gerar a receita pronta,
+  // e a tela não deve se bloquear sozinha logo depois.
+  const [entryAccess] = useState(() => recipeAccess());
+  const onFreeRecipe = entryAccess === 'free';
   const draft = peekRecipeDraft();
   const entryState = location.state as { editing?: boolean; petIds?: string[] } | null;
   const [editing, setEditing] = useState(() => Boolean(entryState?.editing));
@@ -98,6 +102,7 @@ export function ReceitaScreen() {
     return new Set(favorites.length > 0 ? favorites : ['cenoura']);
   });
   const [organs, setOrgans] = useState<Set<string>>(() => new Set(draft?.organs ?? []));
+  const [herbs, setHerbs] = useState<Set<string>>(() => new Set(draft?.herbs ?? []));
   const [supplement, setSupplement] = useState<SupplementId>(() => draft?.supplement ?? 'food-dog');
   const [days, setDays] = useState(() => draft?.days ?? 7);
   const [customDaysText, setCustomDaysText] = useState('');
@@ -162,9 +167,9 @@ export function ReceitaScreen() {
   );
 
   if (pets.length === 0) return <Navigate to="/zilla" replace />;
-  if (!hasActiveAccess(subscription)) return <Navigate to="/assinatura" state={{ returnTo: 'recipe' }} replace />;
+  if (entryAccess === 'locked') return <Navigate to="/assinatura" state={{ returnTo: 'recipe' }} replace />;
 
-  const STEPS_COUNT = 9;
+  const STEPS_COUNT = 10;
   const isResultStep = step === STEPS_COUNT - 1;
 
   function goToStep(index: number) {
@@ -215,6 +220,7 @@ export function ReceitaScreen() {
       carbs: [...carbs],
       vegetables: [...vegetables],
       organs: [...organs],
+      herbs: [...herbs],
       supplement,
       days,
       format,
@@ -235,7 +241,7 @@ export function ReceitaScreen() {
       try {
         await saveRecipe({
           petIds: [...selectedPetIds], formulation, supplement,
-          selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [] },
+          selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [...herbs] },
           days, format, result: recipe, petPlans,
         });
         setSaved(true);
@@ -243,7 +249,7 @@ export function ReceitaScreen() {
         window.setTimeout(() => navigate('/receitas'), 900);
       } catch (error) {
         if (error instanceof RecipeSaveError && error.status === 403) {
-          toast('Sua assinatura precisa estar ativa para salvar a receita.');
+          toast(error.message);
           window.setTimeout(() => navigate('/assinatura', { state: { returnTo: 'recipe' } }), 900);
           return;
         }
@@ -253,7 +259,10 @@ export function ReceitaScreen() {
       }
       return;
     }
+    const reachingResult = step === STEPS_COUNT - 2;
     goToStep(step + 1);
+    // Receita grátis: gerar a receita pronta já a salva (ver `recipeAccessRule.ts`).
+    if (reachingResult && onFreeRecipe) void ensureSaved();
   }
 
   async function ensureSaved(): Promise<SavedRecipe | null> {
@@ -263,7 +272,7 @@ export function ReceitaScreen() {
     try {
       const created = await saveRecipe({
         petIds: [...selectedPetIds], formulation, supplement,
-        selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [] },
+        selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [...herbs] },
         days, format, result: recipe, petPlans,
       });
       setSavedRecipe(created);
@@ -271,7 +280,7 @@ export function ReceitaScreen() {
       return created;
     } catch (error) {
       if (error instanceof RecipeSaveError && error.status === 403) {
-        toast('Sua assinatura precisa estar ativa para salvar a receita.');
+        toast(error.message);
         window.setTimeout(() => navigate('/assinatura', { state: { returnTo: 'recipe' } }), 900);
         return null;
       }
@@ -283,6 +292,10 @@ export function ReceitaScreen() {
   }
 
   function onBack() {
+    if (isResultStep && onFreeRecipe) {
+      navigate('/receitas');
+      return;
+    }
     if (step > 0) goToStep(step - 1);
     else navigate('/papa');
   }
@@ -290,7 +303,7 @@ export function ReceitaScreen() {
   const recipe = petPlans.length > 0
     ? buildSharedRecipe(
         petPlans.map((p) => p.plan),
-        { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [] },
+        { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [...herbs] },
         days,
       )
     : null;
@@ -309,6 +322,7 @@ export function ReceitaScreen() {
     'Energia',
     'Cores no potinho',
     'Parte pequena, papel importante',
+    'Toque final',
     'Finalização individual',
     'Sua fornalha',
     'Porção na medida',
@@ -320,6 +334,7 @@ export function ReceitaScreen() {
     'Escolha os carboidratos',
     'Escolha os vegetais',
     'Escolha as vísceras',
+    'Quer adicionar ervas?',
     'Qual suplemento você vai usar?',
     'Para quantos dias é a receita?',
     'A fornalha está pronta!',
@@ -331,12 +346,13 @@ export function ReceitaScreen() {
     'Pode escolher mais de um; a gente divide em partes iguais.',
     'Pode escolher mais de um; a gente divide em partes iguais.',
     'Pode pular esta etapa. Se não usar vísceras hoje, o valor delas é somado à proteína escolhida.',
+    'Passo opcional: uma pitada de ervas dá aroma e sabor. Não muda as quantidades da receita.',
     'Escolha o vitamínico-mineral que entrará nesta receita. A dose final muda conforme o produto.',
     'Quanto você vai preparar de uma vez? Se cozinha porções para a semana toda, por exemplo, escolha 7 dias. A gente multiplica as quantidades pra você.',
     'Receita pronta para a matilha.',
   ];
 
-  let resultTitle = titleByStep[8]!;
+  let resultTitle = titleByStep[titleByStep.length - 1]!;
   let recipeIntro = introByStep[step]!;
   if (isResultStep && selectedPets.length > 0) {
     resultTitle =
@@ -371,12 +387,16 @@ export function ReceitaScreen() {
 
       <div className="flow-body" ref={bodyRef} onScroll={onBodyScroll}>
         {editing && !isResultStep ? <EditingBanner /> : null}
+        {onFreeRecipe && !savedRecipe && !saved && (step === 0 || step === STEPS_COUNT - 2) ? <FreeRecipeBanner /> : null}
         <div className={`flow-intro${step === 1 && petsWithMuscleLoss.length > 0 ? ' flow-intro--with-note' : ''}`}>
           <p className="eyebrow">{eyebrowByStep[step]}</p>
           <h1>{isResultStep ? resultTitle : titleByStep[step]}</h1>
           <p>{recipeIntro}</p>
           {isResultStep ? (
-            <button type="button" className="pz-button pz-button--outline" style={{ marginTop: '0.75rem', minHeight: 40, padding: '0 0.9rem', fontSize: '0.875rem' }} onClick={() => { setEditing(true); setSavedRecipe(null); setSaved(false); goToStep(0); }}>
+            <button type="button" className="pz-button pz-button--outline" style={{ marginTop: '0.75rem', minHeight: 40, padding: '0 0.9rem', fontSize: '0.875rem' }} onClick={() => {
+              if (onFreeRecipe) { navigate('/assinatura?returnTo=recipe'); return; }
+              setEditing(true); setSavedRecipe(null); setSaved(false); goToStep(0);
+            }}>
               <PencilIcon size={14} /> Alterar receita
             </button>
           ) : null}
@@ -519,6 +539,23 @@ export function ReceitaScreen() {
         ) : null}
 
         {step === 6 ? (
+          <>
+            <div className="shared-recipe-note">
+              <img src={infoIcon} alt="" />
+              <p>
+                <strong>Adições opcionais</strong>Use só uma pitada e fique atento às preferências do seu cão. A receita
+                continua completa sem nenhuma erva.
+              </p>
+            </div>
+            <IngredientPicker items={HERBS} selected={herbs} onToggle={(id) => toggleInSet(setHerbs, id)} />
+            <button type="button" className="skip-card" onClick={() => { setHerbs(new Set()); goToStep(step + 1); }}>
+              <span>Hoje sem ervas</span>
+              <small>A receita fica completa do mesmo jeito</small>
+            </button>
+          </>
+        ) : null}
+
+        {step === 7 ? (
           <div className="recipe-preset-list supplement-choice-list">
             {SUPPLEMENT_ORDER.map((id) => {
               const isSelected = supplement === id;
@@ -547,7 +584,7 @@ export function ReceitaScreen() {
           </div>
         ) : null}
 
-        {step === 7 ? (
+        {step === 8 ? (
           <>
             <div className="batch-choices">
               {BATCH_DAY_OPTIONS.map((d) => (

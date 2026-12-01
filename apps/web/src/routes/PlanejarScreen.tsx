@@ -4,7 +4,7 @@ import calculatorIcon from '../assets/icons/calculator.webp';
 import lockedIcon from '../assets/icons/locked.webp';
 import loveIcon from '../assets/icons/love.webp';
 import { ORIGINAL_RECIPES } from '../lib/originalRecipes.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
+import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
 import { listPets } from '../lib/petsStore.js';
 import { listRecipes } from '../lib/recipeRepository.js';
 import { displayRecipeTitle, latestRecipePhotoPath, relativeTimeLabel } from '../lib/recipeDisplay.js';
@@ -42,7 +42,7 @@ export function PlanejarScreen() {
   const selectedIds = getPapaSelectedPets()?.filter((id) => pets.some((p) => p.id === id)) ?? [];
   const petIds = selectedIds.length > 0 ? selectedIds : pets.map((p) => p.id);
   const petNames = joinPt(pets.filter((p) => petIds.includes(p.id)).map((p) => p.name));
-  const hasSubscription = hasActiveAccess(getSubscription());
+  const recipesOpen = canCreateRecipe();
   const last = listRecipes()[0];
   const stock = getStock();
   const [likedOriginals, setLikedOriginals] = useState<string[]>(readLikedOriginals);
@@ -56,7 +56,7 @@ export function PlanejarScreen() {
   }
 
   function gate(path: string, returnTo: string, state?: unknown) {
-    if (hasSubscription) navigate(path, state ? { state } : undefined);
+    if (recipesOpen) navigate(path, state ? { state } : undefined);
     else navigate(`/assinatura?returnTo=${encodeURIComponent(returnTo)}`);
   }
 
@@ -117,12 +117,14 @@ export function PlanejarScreen() {
                 <button
                   type="button"
                   className="home-original__open"
-                  aria-label={hasSubscription ? original.title : `${original.title}. Conteúdo exclusivo para assinantes.`}
-                  onClick={() => gate(`/papa/original/${encodeURIComponent(original.slug)}`, `original:${original.slug}`)}
+                  aria-label={canOpenOriginal(original.kind) ? original.title : `${original.title}. Conteúdo exclusivo para assinantes.`}
+                  onClick={() => (canOpenOriginal(original.kind)
+                    ? navigate(`/papa/original/${encodeURIComponent(original.slug)}`)
+                    : navigate(`/assinatura?returnTo=${encodeURIComponent(`original:${original.slug}`)}`))}
                 >
                   <span className="home-original__photo">
                     <img className="home-original__dish" src={original.image} alt="" />
-                    {!hasSubscription ? <img className="home-original__locked" src={lockedIcon} alt="" aria-hidden="true" /> : null}
+                    {!canOpenOriginal(original.kind) ? <img className="home-original__locked" src={lockedIcon} alt="" aria-hidden="true" /> : null}
                   </span>
                   <span className="home-original__copy">
                     <strong>{original.title}</strong>

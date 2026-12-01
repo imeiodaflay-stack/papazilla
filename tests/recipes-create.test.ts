@@ -21,6 +21,14 @@ describe('entrada da API de receitas', () => {
     expect(() => validateBody({ ...validRequest(), formulation: '__proto__' })).toThrow();
   });
 
+  it('aceita ervas do catálogo e recusa ervas desconhecidas', () => {
+    const withHerbs = { ...validRequest(), selection: { ...validRequest().selection, herbs: ['salsinha'] } };
+    expect(validateBody(withHerbs).selection.herbs).toEqual(['salsinha']);
+    expect(() => validateBody({
+      ...validRequest(), selection: { ...validRequest().selection, herbs: ['cebola'] },
+    })).toThrow();
+  });
+
   it('não aceita ingredientes forjados ou IDs de pets duplicados', () => {
     expect(() => validateBody({
       ...validRequest(), selection: { ...validRequest().selection, proteins: ['qualquer_coisa'] },

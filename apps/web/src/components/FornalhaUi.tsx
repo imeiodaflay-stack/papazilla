@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { DailyPlan, Recipe } from '@papazilla/nutrition-engine';
 import zillaIcon from '../assets/icons/zilla.png';
 import zillaChef from '../assets/zilla-chef.webp';
+import { canCreateRecipe } from '../lib/access.js';
 import type { StoredPet } from '../lib/petsStore.js';
 import type { SavedRecipe } from '../lib/recipeRepository.js';
 import { getRecipe } from '../lib/recipeRepository.js';
@@ -160,6 +161,10 @@ export function AlterarReceitaSheet({ recipeId, petIds, onClose }: { recipeId: s
   const recipe = getRecipe(recipeId);
 
   function adjust() {
+    if (!canCreateRecipe()) {
+      navigate('/assinatura?returnTo=recipe');
+      return;
+    }
     if (!recipe) {
       navigate('/papa/planejar');
       return;
@@ -272,6 +277,20 @@ export function RecipeNextActions({
 export function EditingBanner() {
   return (
     <p className="fz-edit-banner"><PencilIcon size={18} /> Suas respostas já estão marcadas. Mude só o que quiser e siga até a receita.</p>
+  );
+}
+
+/**
+ * Aviso da receita grátis (ver `recipeAccessRule.ts`): a primeira é por nossa
+ * conta e, depois que a receita pronta é gerada, ajustes e receitas novas
+ * fazem parte da assinatura. Por isso o aviso aparece antes de gerar.
+ */
+export function FreeRecipeBanner() {
+  return (
+    <p className="fz-edit-banner">
+      <span aria-hidden="true">♥</span>{' '}
+      Sua primeira receita é por nossa conta. Confira as escolhas com calma: depois que a receita ficar pronta, ajustes e receitas novas fazem parte da assinatura.
+    </p>
   );
 }
 

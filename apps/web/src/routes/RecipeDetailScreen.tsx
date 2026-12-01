@@ -4,6 +4,7 @@ import { findItem } from '@papazilla/nutrition-engine';
 import potinhoIcon from '../assets/icons/potinho.png';
 import sucessoIcon from '../assets/icons/sucesso.png';
 import infoIcon from '../assets/icons/info.png';
+import { canCreateRecipe, canStartFornalha } from '../lib/access.js';
 import { getPet } from '../lib/petsStore.js';
 import { deleteRecipe, getRecipe, renameRecipe, setRecipeFavorite, updateCookLogPhoto } from '../lib/recipeRepository.js';
 import { PhotoUploadError, uploadPhoto } from '../lib/photoUpload.js';
@@ -321,6 +322,7 @@ export function RecipeDetailScreen() {
             type="button"
             className="pz-button pz-button--primary wide"
             onClick={() => {
+              if (!canStartFornalha()) { navigate('/assinatura?returnTo=papa'); return; }
               const snap = recipeSnapshot(storedRecipe);
               if (!snap) { navigate('/papa/planejar'); return; }
               startFornalha({ recipeId: storedRecipe.id, title: snap.title, recipe: snap.recipe, petPlans: snap.petPlans });
@@ -329,7 +331,11 @@ export function RecipeDetailScreen() {
           >
             Usar na próxima fornalha
           </button>
-          <button type="button" className="pz-button pz-button--outline wide" onClick={() => { draftFromRecipe(storedRecipe); navigate('/receita', { state: { editing: true } }); }}>
+          <button type="button" className="pz-button pz-button--outline wide" onClick={() => {
+            if (!canCreateRecipe()) { navigate('/assinatura?returnTo=recipe'); return; }
+            draftFromRecipe(storedRecipe);
+            navigate('/receita', { state: { editing: true } });
+          }}>
             Alterar e cozinhar de novo
           </button>
         </section>

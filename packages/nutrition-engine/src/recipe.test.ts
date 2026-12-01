@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateDailyPlan } from './daily-plan.js';
 import { buildRecipe } from './recipe.js';
+import { CARBS, ORGANS, PROTEINS, VEGETABLES } from './catalog.js';
 import type { DailyPlanInput, RecipeSelection } from './types.js';
 
 const planInput: DailyPlanInput = {
@@ -170,5 +171,33 @@ describe('buildRecipe — limites e disclaimers', () => {
       selection: { ...emptySel, proteins: ['frango_peito'], carbs: ['batata_doce'], vegetables: ['cenoura'] },
     });
     expect(recipe.disclaimers[0]).toContain('ajustes clínicos');
+  });
+});
+
+describe('catálogo ampliado (2026-12-01)', () => {
+  it('gera uma nota por orientação, mesmo com vários itens iguais', () => {
+    const recipe = buildRecipe({
+      plan,
+      days: 1,
+      selection: {
+        ...emptySel,
+        proteins: ['peixe_tilapia', 'peixe_merluza', 'ovo', 'boi_acem'],
+        carbs: ['mandioquinha'],
+        vegetables: ['repolho', 'cogumelos', 'berinjela', 'abobora'],
+      },
+    });
+    const codes = recipe.notes.map((n) => n.code);
+    expect(codes.filter((c) => c === 'FISH_BONES')).toHaveLength(1);
+    expect(codes).toEqual(expect.arrayContaining([
+      'FISH_BONES', 'EGGS_FREQUENCY', 'FATTY_CUTS', 'GAS_VEGETABLES', 'MUSHROOMS', 'LOOSENS_INTESTINE',
+    ]));
+    const loosens = recipe.notes.find((n) => n.code === 'LOOSENS_INTESTINE');
+    expect(loosens?.text).toContain('Berinjela e abóbora ajudam');
+  });
+
+  it('todo item do catálogo tem id único e grupo de rendimento (menos ervas)', () => {
+    const all = [...PROTEINS, ...ORGANS, ...CARBS, ...VEGETABLES];
+    expect(new Set(all.map((it) => it.id)).size).toBe(all.length);
+    expect(all.every((it) => Boolean(it.rawGroup))).toBe(true);
   });
 });

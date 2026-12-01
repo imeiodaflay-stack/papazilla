@@ -146,7 +146,22 @@ export interface CatalogItem {
   sourced?: boolean;
   /** Nota curta (popularidade + preparo/observação) exibida no card do ingrediente. */
   note?: string;
+  /** Grupo de exibição na tela de escolha (ex.: "Frango", "Peixes", "Folhas"). */
+  section?: string;
+  /** Alerta curto mostrado no card do ingrediente. */
+  hint?: string;
+  /** Orientação que entra nas notas da receita; itens com o mesmo `code` geram uma nota só. */
+  guidance?: { readonly code: CatalogGuidanceCode; readonly text: string };
 }
+
+export type CatalogGuidanceCode =
+  | 'FATTY_CUTS'
+  | 'FISH_BONES'
+  | 'OILY_FISH'
+  | 'LARGE_FISH'
+  | 'EGGS_FREQUENCY'
+  | 'MUSHROOMS'
+  | 'GAS_VEGETABLES';
 
 export interface RecipeSelection {
   proteins: string[];
@@ -186,7 +201,8 @@ export interface RecipeNote {
     | 'MUSCULAR_ORGANS'
     | 'TONGUE_HIGH_FAT'
     | 'SPINACH_OXALATE'
-    | 'LOOSENS_INTESTINE';
+    | 'LOOSENS_INTESTINE'
+    | CatalogGuidanceCode;
   text: string;
 }
 

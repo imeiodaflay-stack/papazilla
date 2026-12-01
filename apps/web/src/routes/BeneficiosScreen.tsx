@@ -8,7 +8,8 @@ import zillaFallback from '../assets/icons/zilla.png';
 import { getActivePet, listPets, type StoredPet } from '../lib/petsStore.js';
 import { describePet, joinPt } from '../lib/petLabel.js';
 import { findOriginalRecipe } from '../lib/originalRecipes.js';
-import { getSubscription, hasActiveAccess, loadSubscriptionForOwner } from '../lib/subscription.js';
+import { loadSubscriptionForOwner } from '../lib/subscription.js';
+import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
 import { getUserId } from '../lib/session.js';
 import { AccountAvatarLink } from '../components/AccountAvatarLink.js';
 
@@ -75,7 +76,7 @@ export function BeneficiosScreen() {
     if (continuing) return;
     setContinuing(true);
     await loadSubscriptionForOwner(getUserId());
-    if (hasActiveAccess(getSubscription())) {
+    if (original ? canOpenOriginal(original.kind) : canCreateRecipe()) {
       navigate(destination);
       return;
     }

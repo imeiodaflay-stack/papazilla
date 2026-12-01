@@ -11,6 +11,7 @@ import {
   updateCookLogPhoto as updateLocalCookLogPhoto,
 } from './recipesStore.js';
 import type { CookLog, StoredRecipe } from './recipesStore.js';
+import { markFreeRecipeUsed } from './freeRecipeGrant.js';
 
 export interface SavedRecipe extends StoredRecipe {
   result?: Recipe;
@@ -87,6 +88,7 @@ export async function saveRecipe(input: RecipeInput): Promise<SavedRecipe> {
   if (!isSupabaseConfigured || !supabase) {
     const recipe = addLocalRecipe(input) as SavedRecipe;
     cache = [recipe, ...cache];
+    markFreeRecipeUsed();
     return recipe;
   }
   await waitForPendingPetWrites();
@@ -107,6 +109,7 @@ export async function saveRecipe(input: RecipeInput): Promise<SavedRecipe> {
   }
   const recipe = fromRow(body.recipe as RecipeRow);
   cache = [recipe, ...cache];
+  markFreeRecipeUsed();
   return recipe;
 }
 

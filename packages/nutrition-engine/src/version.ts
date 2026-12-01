@@ -13,5 +13,9 @@
  * como peso usado no cálculo, mesma alavanca de "Emagrecer" em sentido
  * oposto — nenhuma tabela/fator mudou, só a condição que decide qual peso
  * entra na fórmula já existente.
+ * `1.2.0` = catálogo ampliado com a lista de Flay (2026-12-01): novos
+ * ingredientes, seções, orientações por item nas notas da receita e etapa de
+ * ervas no assistente. Fatores e fórmulas não mudaram; leguminosas usam o fator
+ * cru/cozido dos grãos como aproximação.
  */
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';

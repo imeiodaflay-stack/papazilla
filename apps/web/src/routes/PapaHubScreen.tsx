@@ -5,7 +5,7 @@ import { listPets } from '../lib/petsStore.js';
 import { buildPetPlan } from '../lib/recipeEngine.js';
 import { displayRecipeTitle, formatGrams } from '../lib/recipeDisplay.js';
 import { getRecipe, listRecipes } from '../lib/recipeRepository.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
+import { canCreateRecipe } from '../lib/access.js';
 import { draftFromRecipe } from '../lib/fornalhaFlow.js';
 import { joinPt } from '../lib/petLabel.js';
 import {
@@ -563,11 +563,11 @@ function NextOptions({ stock }: { stock: Fornalha }) {
   const navigate = useNavigate();
   const petIds = stock.pets.map((p) => p.id);
   const last = getRecipe(stock.recipeId) ?? listRecipes()[0];
-  const hasSubscription = hasActiveAccess(getSubscription());
+  const recipesOpen = canCreateRecipe();
 
   function gate(path: string, returnTo: string, state?: unknown) {
     setPapaSelectedPets(petIds);
-    if (hasSubscription) navigate(path, state ? { state } : undefined);
+    if (recipesOpen) navigate(path, state ? { state } : undefined);
     else navigate(`/assinatura?returnTo=${encodeURIComponent(returnTo)}`);
   }
 

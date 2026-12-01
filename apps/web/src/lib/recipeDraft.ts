@@ -17,6 +17,8 @@ export interface RecipeDraft {
   carbs: string[];
   vegetables: string[];
   organs: string[];
+  /** Ervas e especiarias (etapa opcional desde 2026-12-01). */
+  herbs?: string[];
   supplement: SupplementId;
   days: number;
   format: string;

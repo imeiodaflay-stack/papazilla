@@ -9,7 +9,7 @@ import { findOriginalRecipe } from '../lib/originalRecipes.js';
 import { treatDailyMax } from '../lib/originalTreats.js';
 import { buildPetPlan } from '../lib/recipeEngine.js';
 import { formatGrams, mealsCount } from '../lib/recipeDisplay.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
+import { canOpenOriginal } from '../lib/access.js';
 import { buildResultParams } from '../lib/originalRecipeParams.js';
 import { useScrollAwareFooter } from '../hooks/useScrollAwareFooter.js';
 
@@ -47,7 +47,7 @@ export function OriginalRecipeConfigScreen() {
 
   if (!original) return <Navigate to="/papa" replace />;
   if (pets.length === 0) return <Navigate to="/zilla" replace />;
-  if (!hasActiveAccess(getSubscription())) {
+  if (!canOpenOriginal(original.kind)) {
     return <Navigate to="/assinatura" state={{ returnTo: `original:${original.slug}` }} replace />;
   }
 

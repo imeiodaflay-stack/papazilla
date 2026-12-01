@@ -7,7 +7,7 @@ import loveIcon from '../assets/icons/love.webp';
 import zillaChef from '../assets/originals/zilla-chef.webp';
 import { listPets } from '../lib/petsStore.js';
 import { ORIGINAL_RECIPES } from '../lib/originalRecipes.js';
-import { getSubscription, hasActiveAccess } from '../lib/subscription.js';
+import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
 
 const ORIGINAL_LIKES_KEY = 'papazilla.originalLikes';
 
@@ -37,16 +37,16 @@ function storeLikedOriginals(slugs: string[]): void {
 export function HomeScreen() {
   const navigate = useNavigate();
   const pets = listPets();
-  const hasSubscription = hasActiveAccess(getSubscription());
+  const recipesOpen = canCreateRecipe();
   const [likedOriginals, setLikedOriginals] = useState<string[]>(readLikedOriginals);
 
   function createRecipe() {
-    navigate(hasSubscription ? '/receita' : '/assinatura?returnTo=recipe');
+    navigate(recipesOpen ? '/receita' : '/assinatura?returnTo=recipe');
   }
 
-  function openOriginal(slug: string) {
+  function openOriginal(slug: string, kind: 'meal' | 'treat') {
     const returnTo = `original:${slug}`;
-    navigate(hasSubscription
+    navigate(canOpenOriginal(kind)
       ? `/papa/original/${encodeURIComponent(slug)}`
       : `/assinatura?returnTo=${encodeURIComponent(returnTo)}`);
   }
@@ -107,12 +107,12 @@ export function HomeScreen() {
                 <button
                   type="button"
                   className="home-original__open"
-                  aria-label={hasSubscription ? original.title : `${original.title}. Conteúdo exclusivo para assinantes.`}
-                  onClick={() => openOriginal(original.slug)}
+                  aria-label={canOpenOriginal(original.kind) ? original.title : `${original.title}. Conteúdo exclusivo para assinantes.`}
+                  onClick={() => openOriginal(original.slug, original.kind)}
                 >
                   <span className="home-original__photo">
                     <img className="home-original__dish" src={original.image} alt="" />
-                    {!hasSubscription ? (
+                    {!canOpenOriginal(original.kind) ? (
                       <img className="home-original__locked" src={lockedIcon} alt="" aria-hidden="true" />
                     ) : null}
                   </span>
