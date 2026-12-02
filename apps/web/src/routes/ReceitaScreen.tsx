@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import type { FormulationId, SupplementId } from '@papazilla/nutrition-engine';
-import { CARBS, FORMULATIONS, HERBS, MUSCULAR_ORGANS_GUIDANCE, ORGANS, PROTEINS, VEGETABLES, findItem } from '@papazilla/nutrition-engine';
+import type { FormulationId, FormulationSplit, SupplementId } from '@papazilla/nutrition-engine';
+import { CARBS, FORMULATIONS, HERBS, isValidCustomFormulation, MUSCULAR_ORGANS_GUIDANCE, ORGANS, PROTEINS, VEGETABLES, findItem } from '@papazilla/nutrition-engine';
 import potinhoIcon from '../assets/icons/potinho.png';
 import infoIcon from '../assets/icons/info.png';
 import { getActivePet, getActivePetId, listPets } from '../lib/petsStore.js';
 import { describePet, joinPt } from '../lib/petLabel.js';
 import { recipeAccess } from '../lib/access.js';
-import { derivePredominantProtein, mapCarbFavorites, mapVegetableFavorites } from '../lib/engineMapping.js';
+import { derivePredominantProtein } from '../lib/engineMapping.js';
 import { hasSignificantMuscleLoss } from '../lib/muscleCondition.js';
-import { proteinReminders, vegetableReminders } from '../lib/foodPreferences.js';
 import { buildPetPlan, buildSharedRecipe } from '../lib/recipeEngine.js';
 import { RecipeSaveError, saveRecipe } from '../lib/recipeRepository.js';
 import { clearRecipeDraft, peekRecipeDraft, saveRecipeDraft } from '../lib/recipeDraft.js';
@@ -90,17 +89,11 @@ export function ReceitaScreen() {
     return new Set(active ? [active.id] : pets[0] ? [pets[0].id] : []);
   });
   const [formulation, setFormulation] = useState<FormulationId>(() => draft?.formulation ?? 'padrao');
+  // Proporção personalizada (Flay, 2026-12-01): parte dos números da padrão.
+  const [customSplit, setCustomSplit] = useState<FormulationSplit>(() => draft?.customFormulation ?? { meat: 35, organs: 5, carb: 35, vegetables: 25 });
   const [proteins, setProteins] = useState<Set<string>>(() => new Set(draft?.proteins ?? ['frango_peito']));
-  const [carbs, setCarbs] = useState<Set<string>>(() => {
-    if (draft?.carbs) return new Set(draft.carbs);
-    const favorites = mapCarbFavorites(getActivePet() ?? { carbs: [] });
-    return new Set(favorites.length > 0 ? favorites : ['batata_doce']);
-  });
-  const [vegetables, setVegetables] = useState<Set<string>>(() => {
-    if (draft?.vegetables) return new Set(draft.vegetables);
-    const favorites = mapVegetableFavorites(getActivePet() ?? { vegetableFavorites: [] });
-    return new Set(favorites.length > 0 ? favorites : ['cenoura']);
-  });
+  const [carbs, setCarbs] = useState<Set<string>>(() => new Set(draft?.carbs ?? ['batata_doce']));
+  const [vegetables, setVegetables] = useState<Set<string>>(() => new Set(draft?.vegetables ?? ['cenoura']));
   const [organs, setOrgans] = useState<Set<string>>(() => new Set(draft?.organs ?? []));
   const [herbs, setHerbs] = useState<Set<string>>(() => new Set(draft?.herbs ?? []));
   const [supplement, setSupplement] = useState<SupplementId>(() => draft?.supplement ?? 'food-dog');
@@ -141,14 +134,17 @@ export function ReceitaScreen() {
     [proteins],
   );
   const choices = useMemo(
-    () => ({ formulation, supplement, predominantProtein }),
-    [formulation, supplement, predominantProtein],
+    () => ({
+      formulation,
+      customFormulation: formulation === 'personalizada' ? customSplit : undefined,
+      supplement,
+      predominantProtein,
+    }),
+    [formulation, customSplit, supplement, predominantProtein],
   );
 
   const selectedPets = pets.filter((p) => selectedPetIds.has(p.id));
   const petsWithMuscleLoss = selectedPets.filter(hasSignificantMuscleLoss);
-  const petProteinReminders = proteinReminders(selectedPets);
-  const petVegetableReminders = vegetableReminders(selectedPets);
   const hasSelectedMuscularOrgan = PROTEINS.some((item) => item.muscularOrgan && proteins.has(item.id));
   const petPlans = useMemo(
     () => selectedPets.map((pet) => ({ pet, plan: buildPetPlan(pet, choices) })),
@@ -216,6 +212,7 @@ export function ReceitaScreen() {
     saveRecipeDraft({
       selectedPetIds: [...selectedPetIds],
       formulation,
+      customFormulation: formulation === 'personalizada' ? customSplit : undefined,
       proteins: [...proteins],
       carbs: [...carbs],
       vegetables: [...vegetables],
@@ -230,6 +227,7 @@ export function ReceitaScreen() {
 
   const nextDisabled =
     (step === 0 && selectedPetIds.size === 0) ||
+    (step === 1 && formulation === 'personalizada' && !isValidCustomFormulation(customSplit)) ||
     (step === 2 && proteins.size === 0) ||
     (step === 3 && carbs.size === 0) ||
     (step === 4 && vegetables.size === 0);
@@ -241,6 +239,7 @@ export function ReceitaScreen() {
       try {
         await saveRecipe({
           petIds: [...selectedPetIds], formulation, supplement,
+          customFormulation: formulation === 'personalizada' ? customSplit : undefined,
           selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [...herbs] },
           days, format, result: recipe, petPlans,
         });
@@ -272,6 +271,7 @@ export function ReceitaScreen() {
     try {
       const created = await saveRecipe({
         petIds: [...selectedPetIds], formulation, supplement,
+          customFormulation: formulation === 'personalizada' ? customSplit : undefined,
         selection: { proteins: [...proteins], organs: [...organs], carbs: [...carbs], vegetables: [...vegetables], herbs: [...herbs] },
         days, format, result: recipe, petPlans,
       });
@@ -443,6 +443,7 @@ export function ReceitaScreen() {
                 </p>
               </div>
             ) : null}
+            <p className="ingredient-section-label">Recomendações para cães saudáveis</p>
             <div className="recipe-preset-list">
               {FORMULATION_ORDER.map((id) => {
                 const f = FORMULATIONS[id];
@@ -490,20 +491,28 @@ export function ReceitaScreen() {
                 Vegetais
               </span>
             </div>
+            <p className="ingredient-section-label">Ou defina a sua</p>
+            <div className="recipe-preset-list">
+              <button
+                type="button"
+                className={`recipe-preset-card${formulation === 'personalizada' ? ' is-selected' : ''}`}
+                aria-pressed={formulation === 'personalizada'}
+                onClick={() => setFormulation('personalizada')}
+              >
+                <span>
+                  <strong>{FORMULATION_LABELS.personalizada}</strong>
+                  <small>Você define a porcentagem de cada grupo.</small>
+                </span>
+              </button>
+            </div>
+            {formulation === 'personalizada' ? (
+              <CustomSplitEditor value={customSplit} onChange={setCustomSplit} />
+            ) : null}
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            {petProteinReminders.map(({ pet, text }) => (
-              <div className="shared-recipe-note" key={pet.id}>
-                <img src={infoIcon} alt="" />
-                <p>
-                  <strong>Lembrete da Anamnese</strong>Você contou que {pet.name} {text}. A escolha é sua. É só pra não
-                  esquecer.
-                </p>
-              </div>
-            ))}
             {hasSelectedMuscularOrgan ? (
               <div className="shared-recipe-note">
                 <img src={infoIcon} alt="" />
@@ -516,15 +525,6 @@ export function ReceitaScreen() {
         {step === 3 ? <IngredientPicker items={CARBS} selected={carbs} onToggle={(id) => toggleInSet(setCarbs, id)} /> : null}
         {step === 4 ? (
           <>
-            {petVegetableReminders.map(({ pet, text }) => (
-              <div className="shared-recipe-note" key={pet.id}>
-                <img src={infoIcon} alt="" />
-                <p>
-                  <strong>Lembrete da Anamnese</strong>Você contou que {pet.name} prefere {text}. A escolha é sua. É só
-                  pra não esquecer.
-                </p>
-              </div>
-            ))}
             <IngredientPicker items={VEGETABLES} selected={vegetables} onToggle={(id) => toggleInSet(setVegetables, id)} />
           </>
         ) : null}
@@ -679,5 +679,73 @@ export function ReceitaScreen() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+const SPLIT_GROUPS: { key: keyof FormulationSplit; label: string; color: string }[] = [
+  { key: 'meat', label: 'Carnes', color: 'var(--pz-coral)' },
+  { key: 'organs', label: 'Vísceras', color: 'var(--pz-chocolate)' },
+  { key: 'carb', label: 'Carboidratos', color: '#d3a038' },
+  { key: 'vegetables', label: 'Vegetais', color: 'var(--pz-verde)' },
+];
+
+/**
+ * Proporção personalizada (Flay, 2026-12-01): os quatro grupos em %, com o
+ * aviso de que essa é uma das partes mais importantes da alimentação natural.
+ * "Continuar" fica bloqueado até a soma dar 100% (`isValidCustomFormulation`).
+ */
+function CustomSplitEditor({ value, onChange }: { value: FormulationSplit; onChange: (next: FormulationSplit) => void }) {
+  const total = value.meat + value.organs + value.carb + value.vegetables;
+  const valid = isValidCustomFormulation(value);
+
+  function set(key: keyof FormulationSplit, raw: number) {
+    const n = Math.max(0, Math.min(100, Math.round(Number.isFinite(raw) ? raw : 0)));
+    onChange({ ...value, [key]: n });
+  }
+
+  let status = `Total: ${total}%`;
+  if (total !== 100) status += total < 100 ? ` · faltam ${100 - total}%` : ` · passou ${total - 100}%`;
+  else if (!valid) status += ' · carnes, carboidratos e vegetais precisam ser maiores que 0%';
+
+  return (
+    <>
+      <div className="shared-recipe-note shared-recipe-note--warning" role="note">
+        <img src={infoIcon} alt="" />
+        <p>
+          <strong>Antes de personalizar, fale com o veterinário</strong>
+          A proporção entre carnes, vísceras, carboidratos e vegetais é uma das partes mais importantes da alimentação
+          natural para uma receita equilibrada. Consulte o veterinário que acompanha o seu cão antes de mudar esses números.
+        </p>
+      </div>
+      <div className="custom-split" role="group" aria-label="Proporção personalizada">
+        {SPLIT_GROUPS.map((group) => (
+          <div key={group.key} className="custom-split__row">
+            <span className="custom-split__label">
+              <i style={{ background: group.color }} aria-hidden="true" />
+              {group.label}
+            </span>
+            <div className="custom-split__control">
+              <button type="button" aria-label={`Diminuir ${group.label}`} onClick={() => set(group.key, value[group.key] - 5)}>−</button>
+              <label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100}
+                  value={value[group.key]}
+                  aria-label={`${group.label}, em porcentagem`}
+                  onChange={(event) => set(group.key, Number(event.target.value))}
+                />
+                <span aria-hidden="true">%</span>
+              </label>
+              <button type="button" aria-label={`Aumentar ${group.label}`} onClick={() => set(group.key, value[group.key] + 5)}>+</button>
+            </div>
+          </div>
+        ))}
+        <p className={`custom-split__total${valid ? ' is-valid' : ''}`} aria-live="polite">
+          {valid ? 'Total: 100% ✓' : status}
+        </p>
+      </div>
+    </>
   );
 }

@@ -6,7 +6,6 @@ import infoIcon from '../assets/icons/info.png';
 import zillaBowl from '../assets/papazilla-lockup.webp';
 import type { StoredPet } from '../lib/petsStore.js';
 import { joinPt } from '../lib/petLabel.js';
-import { matchDietPreferences } from '../lib/dietPreferences.js';
 import { digestionContextFor, hasDigestiveSensitivity } from '../lib/digestionSensitivity.js';
 import { FORMULATION_LABELS, formatGrams, formulationSummary, mealSize, orderDisclaimers } from '../lib/recipeDisplay.js';
 import { shareRecipeStoryImage } from '../lib/recipeStoryImage.js';
@@ -64,10 +63,6 @@ export function RecipeResultCard({
   const petsWithFrequentExtras = selectedPets.filter(
     (pet) => pet.treats === 'Muitos ao longo do dia' || pet.familyFood === 'Frequentemente',
   );
-  const rowLabels = recipe.groups.flatMap((g) => g.rows.map((r) => r.label));
-  const dietPreferenceNotes = selectedPets
-    .map((pet) => ({ pet, ...matchDietPreferences(pet, rowLabels) }))
-    .filter((m) => m.liked.length > 0 || m.avoided.length > 0);
   const sensitivePetNames = selectedPets.filter(hasDigestiveSensitivity).map((pet) => pet.name);
 
   return (
@@ -100,9 +95,18 @@ export function RecipeResultCard({
         <div>
           <small>Proporção escolhida</small>
           <strong>{FORMULATION_LABELS[formulation]}</strong>
-          <span>{formulationSummary(formulation)}</span>
+          <span>{formulationSummary(formulation, petPlans[0]?.plan.formulation)}</span>
         </div>
       </div>
+      {formulation === 'personalizada' ? (
+        <div className="shared-recipe-note shared-recipe-note--warning">
+          <img src={infoIcon} alt="" />
+          <p>
+            <strong>Proporção personalizada</strong>A proporção entre os grupos é uma das partes mais importantes da
+            alimentação natural para uma receita equilibrada. Confirme esses números com o veterinário que acompanha o seu cão.
+          </p>
+        </div>
+      ) : null}
       {selectedPets.length > 1 ? (
         <div className="pet-portion-breakdown">
           <div>
@@ -165,29 +169,6 @@ export function RecipeResultCard({
           <b aria-hidden="true">⌄</b>
         </summary>
         <div className="recipe-preparation__body recipe-more-info">
-          {dietPreferenceNotes.length > 0 ? (
-            <div className="result-group">
-              <h3>Gostos do seu monstrinho</h3>
-              {dietPreferenceNotes.map(({ pet, liked, avoided }) => (
-                <div key={pet.id} className="shared-recipe-note">
-                  <img src={infoIcon} alt="" />
-                  <p>
-                    {liked.length > 0 ? (
-                      <>
-                        Você contou que {pet.name} adora {joinPt(liked)}. Essa receita tem!{' '}
-                      </>
-                    ) : null}
-                    {avoided.length > 0 ? (
-                      <>
-                        Fique de olho: essa receita tem {joinPt(avoided)}, que você marcou como algo que{' '}
-                        {pet.name} não deveria comer. Vale revisar antes de preparar.
-                      </>
-                    ) : null}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
           <div className="result-group">
             <h3>Limite de petiscos</h3>
             {petPlans.length > 1 ? (

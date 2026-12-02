@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
-  CARBS, FORMULATIONS, HERBS, ORGANS, PROTEINS, RECIPE_DAYS_MAX, RECIPE_DAYS_MIN,
+  CARBS, FORMULATIONS, HERBS, ORGANS, isValidCustomFormulation, PROTEINS, RECIPE_DAYS_MAX, RECIPE_DAYS_MIN,
   SUPPLEMENTS, VEGETABLES,
 } from '@papazilla/nutrition-engine';
-import type { FormulationId, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
+import type { FormulationId, FormulationSplit, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
 import type { StoredPet } from '../apps/web/src/lib/petsStore.js';
 import { derivePredominantProtein, mapExpectedAdultSize, mapPuppyAgeBand } from '../apps/web/src/lib/engineMapping.js';
 import { buildPetPlan, buildSharedRecipe, parseWeightKg } from '../apps/web/src/lib/recipeEngine.js';
@@ -29,7 +29,7 @@ function validateIds(value: unknown, allowed: Set<string>, required: boolean): s
 }
 
 export function validateBody(body: unknown): {
-  petIds: string[]; formulation: FormulationId; supplement: SupplementId;
+  petIds: string[]; formulation: FormulationId; customFormulation?: FormulationSplit; supplement: SupplementId;
   selection: RecipeSelection; days: number; format: string;
 } {
   if (!body || typeof body !== 'object') throw new HttpError(400, 'Dados da receita ausentes.');
@@ -43,6 +43,9 @@ export function validateBody(body: unknown): {
       typeof input.supplement !== 'string' || !Object.hasOwn(SUPPLEMENTS, input.supplement)) {
     throw new HttpError(400, 'Proporção ou suplemento inválido.');
   }
+  if (input.formulation === 'personalizada' && !isValidCustomFormulation(input.customFormulation)) {
+    throw new HttpError(400, 'Proporção personalizada inválida: os quatro grupos precisam somar 100%.');
+  }
   if (!Number.isInteger(input.days) || (input.days as number) < RECIPE_DAYS_MIN ||
       (input.days as number) > RECIPE_DAYS_MAX || !FORMATS.includes(String(input.format))) {
     throw new HttpError(400, 'Período ou formato inválido.');
@@ -53,6 +56,7 @@ export function validateBody(body: unknown): {
   return {
     petIds: petIds as string[],
     formulation: input.formulation as FormulationId,
+    customFormulation: input.formulation === 'personalizada' ? input.customFormulation as FormulationSplit : undefined,
     supplement: input.supplement as SupplementId,
     selection: {
       proteins: validateIds(s.proteins, new Set(PROTEINS.map((it) => it.id)), true),
@@ -134,7 +138,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
     const predominantProtein = derivePredominantProtein(PROTEINS.filter((it) => input.selection.proteins.includes(it.id)));
-    const choices = { formulation: input.formulation, supplement: input.supplement, predominantProtein };
+    const choices = {
+      formulation: input.formulation, customFormulation: input.customFormulation,
+      supplement: input.supplement, predominantProtein,
+    };
     const petPlans = pets.map((pet) => ({ pet, plan: buildPetPlan(pet, choices) }));
     if (petPlans.some(({ plan }) => !plan.valid)) throw new HttpError(400, 'Revise os dados dos pets antes de calcular.');
     const result = buildSharedRecipe(petPlans.map(({ plan }) => plan), input.selection, input.days);

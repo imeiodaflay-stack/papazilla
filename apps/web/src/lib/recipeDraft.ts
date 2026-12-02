@@ -6,13 +6,14 @@
  * `localStorage`: é descartável, não é dado da conta do tutor, e não deve
  * sobreviver o fechamento da aba nem aparecer em "Baixar meus dados".
  */
-import type { FormulationId, SupplementId } from '@papazilla/nutrition-engine';
+import type { FormulationId, FormulationSplit, SupplementId } from '@papazilla/nutrition-engine';
 
 const DRAFT_KEY = 'papazilla.recipeDraft';
 
 export interface RecipeDraft {
   selectedPetIds: string[];
   formulation: FormulationId;
+  customFormulation?: FormulationSplit;
   proteins: string[];
   carbs: string[];
   vegetables: string[];

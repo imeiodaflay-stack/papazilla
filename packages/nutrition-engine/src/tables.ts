@@ -7,6 +7,7 @@ import type {
   PuppyAgeBand,
   SupplementId,
   WeightTendency,
+  FormulationSplit,
 } from './types.js';
 
 /**
@@ -84,7 +85,32 @@ export const FORMULATIONS: Record<FormulationId, Formulation> = {
   'mais-proteina': { id: 'mais-proteina', meat: 45, organs: 5, carb: 25, vegetables: 25 },
   intermediaria: { id: 'intermediaria', meat: 40, organs: 5, carb: 30, vegetables: 25 },
   'mais-visceras': { id: 'mais-visceras', meat: 40, organs: 10, carb: 25, vegetables: 25 },
+  // Ponto de partida da proporção personalizada (mesmos números da padrão).
+  personalizada: { id: 'personalizada', meat: 35, organs: 5, carb: 35, vegetables: 25 },
 };
+
+/**
+ * Proporção personalizada válida: percentuais inteiros entre 0 e 100 que somam
+ * 100, com carnes, carboidratos e vegetais acima de zero (as etapas desses
+ * grupos são obrigatórias no assistente). Vísceras podem ficar em zero.
+ * Validação de formato, não regra nutricional.
+ */
+export function isValidCustomFormulation(split: unknown): split is FormulationSplit {
+  if (!split || typeof split !== 'object') return false;
+  const f = split as Record<string, unknown>;
+  const values = [f.meat, f.organs, f.carb, f.vegetables];
+  if (!values.every((v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100)) return false;
+  const [meat, organs, carb, vegetables] = values as number[];
+  return meat! > 0 && carb! > 0 && vegetables! > 0 && meat! + organs! + carb! + vegetables! === 100;
+}
+
+/** Formulação usada no cálculo: a personalizada (se válida) ou a do catálogo. */
+export function resolveFormulation(id: FormulationId, custom?: FormulationSplit): Formulation {
+  if (id === 'personalizada' && isValidCustomFormulation(custom)) {
+    return { id, meat: custom.meat, organs: custom.organs, carb: custom.carb, vegetables: custom.vegetables };
+  }
+  return FORMULATIONS[id];
+}
 
 /** Fator de dose do suplemento (g por 100 g de AN), por produto e fase. */
 export const SUPPLEMENTS: Record<

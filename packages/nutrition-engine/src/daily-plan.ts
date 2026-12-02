@@ -1,7 +1,7 @@
 import {
   ADULT_MEALS,
   ADULT_RANGES,
-  FORMULATIONS,
+  resolveFormulation,
   NEUTERED_ADJUST,
   PERCENT_MAX,
   PERCENT_MIN,
@@ -61,7 +61,7 @@ export function calculateDailyPlan(input: DailyPlanInput): DailyPlan {
     validationErrors.push('IDEAL_WEIGHT_REQUIRED');
   }
 
-  const formulation = FORMULATIONS[input.formulation];
+  const formulation = resolveFormulation(input.formulation, input.customFormulation);
   const clinicalReviewRequired = input.healthConditionsPresent === true;
   const disclaimers = [GENERAL_DISCLAIMER];
   if (clinicalReviewRequired) disclaimers.unshift(CLINICAL_DISCLAIMER);

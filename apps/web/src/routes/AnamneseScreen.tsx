@@ -391,22 +391,14 @@ function isStepComplete(
     }
     case 13:
       return Boolean(singles.lastVet && singles.bloodTests);
-    case 14: {
-      if ((multi.proteins?.size ?? 0) === 0) return false;
-      if (!singles.avoidProtein || !singles.intolerance) return false;
-      if (singles.avoidProtein === 'Sim' && !filled(inputs.avoidProteinName)) return false;
-      if (singles.intolerance === 'Sim' && !filled(inputs.intoleranceName)) return false;
-      return true;
-    }
-    case 15:
-      return (multi.carbs?.size ?? 0) > 0;
-    case 16:
-      return Boolean(singles.avoidVegetable) && (singles.avoidVegetable !== 'Sim' || filled(inputs.avoidVegetableName));
-    case 17:
+    // Passos de preferências de alimentos (proteínas, carboidratos, vegetais e
+    // intolerâncias) saíram em 2026-12-01: a pessoa favorita os ingredientes
+    // direto no assistente de receita (Flay).
+    case 14:
       return Boolean(singles.cookingMethod && singles.recipeFormat);
-    case 18:
+    case 15:
       return Boolean(singles.preferredMeals);
-    case 19:
+    case 16:
       return consent;
     default:
       return true;
@@ -1198,68 +1190,6 @@ const STEPS: Step[] = [
     ),
   },
   {
-    eyebrow: 'Preferências',
-    title: 'Preferências alimentares',
-    intro: 'Conte o que costuma funcionar e o que deve ficar fora do potinho.',
-    body: (ctx) => (
-      <>
-        <Question first title="Quais proteínas seu cão come bem?" hint="Pode selecionar mais de uma.">
-          <MultiCards
-            name="proteins"
-            ctx={ctx}
-            options={['Frango', 'Carne bovina', 'Carne suína', 'Peixe', 'Ovo', 'Peru', 'Todas', 'Tanto faz']}
-          />
-        </Question>
-        <Question title="Existe alguma proteína que você prefere evitar?">
-          <Pills name="avoidProtein" options={['Não', 'Sim']} ctx={ctx} />
-          <ConditionalPanel show={ctx.singles.avoidProtein === 'Sim'}>
-            <Field id="avoidProteinName" label="Qual proteína?" ctx={ctx} />
-          </ConditionalPanel>
-        </Question>
-        <Question title="Existe algum alimento que você sabe que faz mal para ele ou que ele não tolera bem?">
-          <Pills name="intolerance" options={['Não', 'Sim']} ctx={ctx} />
-          <ConditionalPanel show={ctx.singles.intolerance === 'Sim'}>
-            <Field id="intoleranceName" label="Qual alimento?" ctx={ctx} />
-          </ConditionalPanel>
-        </Question>
-      </>
-    ),
-  },
-  {
-    eyebrow: 'Carboidratos',
-    title: 'Carboidratos',
-    intro: 'Quais carboidratos você gostaria de usar? Pode selecionar mais de uma.',
-    body: (ctx) => (
-      <MultiCards
-        name="carbs"
-        ctx={ctx}
-        options={['Arroz', 'Batata-doce', 'Batata', 'Mandioca', 'Inhame', 'Aveia', 'Tanto faz (escolham por mim)']}
-      />
-    ),
-  },
-  {
-    eyebrow: 'Vegetais',
-    title: 'Vegetais',
-    intro: 'Preferências ajudam o Zilla a sugerir combinações mais fáceis para a rotina.',
-    body: (ctx) => (
-      <>
-        <Question first title="Existe algum vegetal que você prefere não usar?">
-          <Pills name="avoidVegetable" options={['Não', 'Sim']} ctx={ctx} />
-          <ConditionalPanel show={ctx.singles.avoidVegetable === 'Sim'}>
-            <Field id="avoidVegetableName" label="Qual vegetal?" ctx={ctx} />
-          </ConditionalPanel>
-        </Question>
-        <Question title="Se quiser, selecione alguns favoritos do seu cão:">
-          <MultiCards
-            name="vegetableFavorites"
-            ctx={ctx}
-            options={['Abóbora', 'Abobrinha', 'Cenoura', 'Chuchu', 'Brócolis', 'Vagem', 'Outro', 'Tanto faz']}
-          />
-        </Question>
-      </>
-    ),
-  },
-  {
     eyebrow: 'Preparo',
     title: 'Preferências de preparo',
     intro: 'Essas respostas viram o padrão sugerido nas próximas receitas.',
@@ -1572,16 +1502,17 @@ export function AnamneseScreen() {
         lastVet: singles.lastVet ?? '',
         bloodTests: singles.bloodTests ?? '',
         bloodNotes: singles.bloodTests === 'Sim, houve alguma alteração' ? inputs.bloodNotes?.trim() || '' : '',
-        avoidProtein: singles.avoidProtein ?? '',
-        proteins: [...(multi.proteins ?? [])],
-        vegetableFavorites: [...(multi.vegetableFavorites ?? [])],
-        carbs: [...(multi.carbs ?? [])],
-        avoidProteinName: singles.avoidProtein === 'Sim' ? inputs.avoidProteinName?.trim() || '' : '',
-        avoidVegetable: singles.avoidVegetable ?? '',
-        avoidVegetableName:
-          singles.avoidVegetable === 'Sim' ? inputs.avoidVegetableName?.trim() || '' : '',
-        intolerance: singles.intolerance ?? '',
-        intoleranceName: singles.intolerance === 'Sim' ? inputs.intoleranceName?.trim() || '' : '',
+        // Preferências e intolerâncias de alimentos não são mais perguntadas
+        // (2026-12-01); ficam vazias para não alimentar lembretes antigos.
+        avoidProtein: '',
+        proteins: [],
+        vegetableFavorites: [],
+        carbs: [],
+        avoidProteinName: '',
+        avoidVegetable: '',
+        avoidVegetableName: '',
+        intolerance: '',
+        intoleranceName: '',
         cookingMethod: singles.cookingMethod ?? '',
         recipeFormat: singles.recipeFormat ?? '',
         preferredMeals: singles.preferredMeals ?? '',

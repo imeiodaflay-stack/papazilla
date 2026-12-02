@@ -4,7 +4,7 @@
  * (`RecipeDetailScreen`) — formatação de gramas, rótulos de formulação e
  * suplemento, e a ordenação do disclaimer clínico.
  */
-import type { DailyPlan, FormulationId, RecipeRow, SupplementId } from '@papazilla/nutrition-engine';
+import type { DailyPlan, FormulationId, FormulationSplit, RecipeRow, SupplementId } from '@papazilla/nutrition-engine';
 import { FORMULATIONS, SUPPLEMENTS, findItem } from '@papazilla/nutrition-engine';
 import type { StoredPet } from './petsStore.js';
 import { joinPt } from './petLabel.js';
@@ -14,12 +14,14 @@ export const FORMULATION_LABELS: Record<FormulationId, string> = {
   'mais-proteina': 'Mais proteína',
   intermediaria: 'Intermediária',
   'mais-visceras': 'Mais vísceras',
+  personalizada: 'Personalizada',
 };
 
 export const FORMULATION_ORDER: FormulationId[] = ['padrao', 'mais-proteina', 'intermediaria', 'mais-visceras'];
 
-export function formulationSummary(id: FormulationId): string {
-  const f = FORMULATIONS[id];
+/** `split`: números da proporção personalizada (ou do snapshot da receita). */
+export function formulationSummary(id: FormulationId, split?: FormulationSplit): string {
+  const f = split ?? FORMULATIONS[id];
   return `${f.meat}% carnes · ${f.organs}% vísceras · ${f.carb}% carboidratos · ${f.vegetables}% vegetais`;
 }
 

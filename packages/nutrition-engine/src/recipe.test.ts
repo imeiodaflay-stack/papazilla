@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calculateDailyPlan } from './daily-plan.js';
 import { buildRecipe } from './recipe.js';
 import { CARBS, ORGANS, PROTEINS, VEGETABLES } from './catalog.js';
+import { isValidCustomFormulation } from './tables.js';
 import type { DailyPlanInput, RecipeSelection } from './types.js';
 
 const planInput: DailyPlanInput = {
@@ -199,5 +200,26 @@ describe('catálogo ampliado (2026-12-01)', () => {
     const all = [...PROTEINS, ...ORGANS, ...CARBS, ...VEGETABLES];
     expect(new Set(all.map((it) => it.id)).size).toBe(all.length);
     expect(all.every((it) => Boolean(it.rawGroup))).toBe(true);
+  });
+});
+
+describe('proporção personalizada (2026-12-01)', () => {
+  it('divide o total do dia pelos percentuais escolhidos', () => {
+    const custom = calculateDailyPlan({
+      ...planInput,
+      formulation: 'personalizada',
+      customFormulation: { meat: 50, organs: 10, carb: 20, vegetables: 20 },
+    });
+    expect(custom.formulation).toMatchObject({ id: 'personalizada', meat: 50, organs: 10, carb: 20, vegetables: 20 });
+    expect(custom.groupsGramsPerDay.meat).toBeCloseTo(custom.totalGramsPerDay * 0.5);
+    expect(custom.groupsGramsPerDay.carb).toBeCloseTo(custom.totalGramsPerDay * 0.2);
+  });
+
+  it('recusa somas diferentes de 100% e cai na padrão sem números válidos', () => {
+    expect(isValidCustomFormulation({ meat: 50, organs: 10, carb: 20, vegetables: 25 })).toBe(false);
+    expect(isValidCustomFormulation({ meat: 50, organs: 0, carb: 25, vegetables: 25 })).toBe(true);
+    expect(isValidCustomFormulation({ meat: 75, organs: 0, carb: 0, vegetables: 25 })).toBe(false);
+    const fallback = calculateDailyPlan({ ...planInput, formulation: 'personalizada' });
+    expect(fallback.formulation.meat).toBe(35);
   });
 });

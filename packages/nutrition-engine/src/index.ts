@@ -12,6 +12,8 @@ export {
 } from './catalog.js';
 export {
   FORMULATIONS,
+  isValidCustomFormulation,
+  resolveFormulation,
   SUPPLEMENTS,
   RAW_FACTOR,
   PERCENT_MIN,
@@ -31,6 +33,7 @@ export type {
   SupplementId,
   PredominantProtein,
   Formulation,
+  FormulationSplit,
   DailyPlanInput,
   DailyPlan,
   DailyPlanValidationCode,

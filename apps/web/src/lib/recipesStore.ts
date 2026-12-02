@@ -4,7 +4,7 @@
  * `RecipeDetailScreen.tsx`) e o histórico de preparos registrado depois
  * (`RecipeCookLogScreen.tsx`).
  */
-import type { FormulationId, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
+import type { FormulationId, FormulationSplit, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
 
 const RECIPES_KEY = 'papazilla.recipes';
 
@@ -23,6 +23,8 @@ export interface StoredRecipe {
   id: string;
   petIds: string[];
   formulation: FormulationId;
+  /** Percentuais da proporção personalizada, quando `formulation` é 'personalizada'. */
+  customFormulation?: FormulationSplit;
   supplement: SupplementId;
   selection: RecipeSelection;
   days: number;

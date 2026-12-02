@@ -200,7 +200,8 @@ export function mapVegetableFavorites(pet: Pick<StoredPet, 'vegetableFavorites'>
  * avulso; aqui é inferido da seleção real de ingredientes).
  */
 export function derivePredominantProtein(selectedProteins: CatalogItem[]): PredominantProtein {
-  const isBeefOrLeanFish = (item: CatalogItem) => item.id.startsWith('boi_') || item.id === 'peixe';
+  // Peixes novos do catálogo (2026-12-01) seguem a regra do item original `peixe`.
+  const isBeefOrLeanFish = (item: CatalogItem) => item.id.startsWith('boi_') || item.id === 'peixe' || item.id.startsWith('peixe_');
   if (selectedProteins.length > 0 && selectedProteins.every(isBeefOrLeanFish)) {
     return 'beef-lean-fish';
   }

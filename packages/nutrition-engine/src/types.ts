@@ -37,7 +37,9 @@ export type FormulationId =
   | 'padrao'
   | 'mais-proteina'
   | 'intermediaria'
-  | 'mais-visceras';
+  | 'mais-visceras'
+  /** Proporção escolhida pela pessoa (Flay, 2026-12-01); os números vêm em `customFormulation`. */
+  | 'personalizada';
 
 export type SupplementId = 'food-dog' | 'nutroplus';
 
@@ -52,6 +54,9 @@ export interface Formulation {
   carb: number;
   vegetables: number;
 }
+
+/** Percentuais de uma proporção personalizada (inteiros, somam 100). */
+export type FormulationSplit = Omit<Formulation, 'id'>;
 
 export type DailyPlanValidationCode = 'IDEAL_WEIGHT_REQUIRED';
 
@@ -73,6 +78,8 @@ export interface DailyPlanInput {
   senior?: boolean;
   season: Season;
   formulation: FormulationId;
+  /** Obrigatório quando `formulation` é 'personalizada'; ignorado nos demais casos. */
+  customFormulation?: FormulationSplit;
   supplement: SupplementId;
   predominantProtein: PredominantProtein;
   /**

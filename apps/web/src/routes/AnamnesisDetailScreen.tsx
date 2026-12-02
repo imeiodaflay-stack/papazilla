@@ -4,7 +4,6 @@ import receitaIcon from '../assets/icons/receita.png';
 import perfilIcon from '../assets/icons/perfil.png';
 import patinhaIcon from '../assets/icons/patinha.png';
 import sucessoIcon from '../assets/icons/sucesso.png';
-import favoritoIcon from '../assets/icons/favorito.png';
 import { getPet } from '../lib/petsStore.js';
 import { describePet, joinPt } from '../lib/petLabel.js';
 import { useScrollAwareFooter } from '../hooks/useScrollAwareFooter.js';
@@ -38,7 +37,6 @@ export function AnamnesisDetailScreen() {
   const { displayName } = describePet(pet);
   const registeredOn = new Date(pet.createdAt).toLocaleDateString('pt-BR');
   const conditions = pet.healthConditions.length > 0 ? joinPt(pet.healthConditions) : 'Nenhuma';
-  const avoidList = [pet.avoidProteinName, pet.avoidVegetableName, pet.intoleranceName].filter(Boolean);
 
   function toast(message: string) {
     window.clearTimeout(toastTimer.current);
@@ -166,29 +164,6 @@ export function AnamnesisDetailScreen() {
             </div>
           </details>
 
-          <details>
-            <summary>
-              <span>
-                <img src={favoritoIcon} alt="" />
-                Preferências
-              </span>
-              <span aria-hidden="true">⌄</span>
-            </summary>
-            <div>
-              <p>
-                <small>Proteínas</small>
-                <strong>{pet.proteins.length > 0 ? joinPt(pet.proteins) : 'Não informado'}</strong>
-              </p>
-              <p>
-                <small>Favoritos</small>
-                <strong>{pet.vegetableFavorites.length > 0 ? joinPt(pet.vegetableFavorites) : 'Não informado'}</strong>
-              </p>
-              <p>
-                <small>Evitar</small>
-                <strong>{avoidList.length > 0 ? joinPt(avoidList) : 'Nenhum alimento informado'}</strong>
-              </p>
-            </div>
-          </details>
         </div>
       </div>
 

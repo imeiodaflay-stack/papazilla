@@ -22,7 +22,7 @@ export function RecipeShareScreen() {
   if (pets.length === 0) return <Navigate to="/receitas" replace />;
   const proteinItems = saved.selection.proteins.map(findItem).filter((item): item is NonNullable<typeof item> => Boolean(item));
   const choices = {
-    formulation: saved.formulation, supplement: saved.supplement,
+    formulation: saved.formulation, customFormulation: saved.customFormulation, supplement: saved.supplement,
     predominantProtein: derivePredominantProtein(proteinItems),
   };
   const petPlans = saved.petPlans ?? pets.map((pet) => ({ pet, plan: buildPetPlan(pet, choices) }));

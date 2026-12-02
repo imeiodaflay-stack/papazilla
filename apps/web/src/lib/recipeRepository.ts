@@ -1,5 +1,5 @@
 /** Receitas da conta. Com Supabase, o servidor calcula e grava snapshots imutáveis. */
-import type { DailyPlan, FormulationId, Recipe, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
+import type { DailyPlan, FormulationId, FormulationSplit, Recipe, RecipeSelection, SupplementId } from '@papazilla/nutrition-engine';
 import { isSupabaseConfigured } from './env.js';
 import { supabase } from './supabase.js';
 import { waitForPendingPetWrites } from './petsStore.js';
@@ -46,8 +46,16 @@ interface PreparationRow {
 let ownerId: string | null = null;
 let cache: SavedRecipe[] = isSupabaseConfigured ? [] : listLocalRecipes();
 
+/** Na proporção personalizada, os números ficam no snapshot dos planos (`pet_plans`). */
+function customFromRow(row: RecipeRow): FormulationSplit | undefined {
+  if (row.formulation !== 'personalizada') return undefined;
+  const f = row.pet_plans?.[0]?.plan?.formulation;
+  return f ? { meat: f.meat, organs: f.organs, carb: f.carb, vegetables: f.vegetables } : undefined;
+}
+
 function fromRow(row: RecipeRow): SavedRecipe {
   return {
+    customFormulation: customFromRow(row),
     id: row.id, petIds: row.pet_ids, formulation: row.formulation,
     supplement: row.supplement, selection: row.selection, days: row.days,
     format: row.format, createdAt: row.created_at, favorite: row.favorite,
@@ -100,6 +108,7 @@ export async function saveRecipe(input: RecipeInput): Promise<SavedRecipe> {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       petIds: input.petIds, formulation: input.formulation, supplement: input.supplement,
+      customFormulation: input.formulation === 'personalizada' ? input.customFormulation : undefined,
       selection: input.selection, days: input.days, format: input.format,
     }),
   });

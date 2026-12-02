@@ -86,7 +86,7 @@ export function RecipeDetailScreen() {
   const predominantProtein = derivePredominantProtein(
     storedRecipe.selection.proteins.map((id) => findItem(id)).filter((it): it is NonNullable<typeof it> => Boolean(it)),
   );
-  const choices = { formulation: storedRecipe.formulation, supplement: storedRecipe.supplement, predominantProtein };
+  const choices = { formulation: storedRecipe.formulation, customFormulation: storedRecipe.customFormulation, supplement: storedRecipe.supplement, predominantProtein };
   const petPlans = storedRecipe.petPlans ?? pets.map((pet) => ({ pet, plan: buildPetPlan(pet, choices) }));
   const recipe = storedRecipe.result ?? buildSharedRecipe(petPlans.map((p) => p.plan), storedRecipe.selection, storedRecipe.days);
   const { ordered: orderedDisclaimers, clinicalRequired } = orderDisclaimers(petPlans);

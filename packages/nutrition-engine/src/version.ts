@@ -16,6 +16,7 @@
  * `1.2.0` = catálogo ampliado com a lista de Flay (2026-12-01): novos
  * ingredientes, seções, orientações por item nas notas da receita e etapa de
  * ervas no assistente. Fatores e fórmulas não mudaram; leguminosas usam o fator
- * cru/cozido dos grãos como aproximação.
+ * cru/cozido dos grãos como aproximação. Também a proporção personalizada
+ * ('personalizada' + `customFormulation`), com os mesmos cálculos por grupo.
  */
 export const ENGINE_VERSION = '1.2.0';

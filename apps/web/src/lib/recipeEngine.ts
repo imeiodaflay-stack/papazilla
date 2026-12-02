@@ -11,6 +11,7 @@ import type {
   DailyPlanInput,
   FoodGroup,
   FormulationId,
+  FormulationSplit,
   PredominantProtein,
   Recipe,
   RecipeSelection,
@@ -35,6 +36,8 @@ export function parseWeightKg(value: string | undefined): number | undefined {
 
 export interface RecipeChoices {
   formulation: FormulationId;
+  /** Só na proporção personalizada (`formulation === 'personalizada'`). */
+  customFormulation?: FormulationSplit;
   supplement: SupplementId;
   predominantProtein: PredominantProtein;
 }
@@ -55,6 +58,7 @@ export function buildDailyPlanInput(pet: StoredPet, choices: RecipeChoices): Dai
     senior: pet.senior === 'Sim',
     season: deriveSeason(pet),
     formulation: choices.formulation,
+    customFormulation: choices.formulation === 'personalizada' ? choices.customFormulation : undefined,
     supplement: choices.supplement,
     predominantProtein: choices.predominantProtein,
     healthConditionsPresent: pet.healthConditions.length > 0,

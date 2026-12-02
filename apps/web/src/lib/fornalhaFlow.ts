@@ -23,6 +23,7 @@ export function draftFromRecipe(recipe: SavedRecipe, petIds?: string[]): void {
   saveRecipeDraft({
     selectedPetIds: petIds && petIds.length > 0 ? petIds : recipe.petIds,
     formulation: recipe.formulation,
+    customFormulation: recipe.customFormulation,
     proteins: recipe.selection.proteins,
     carbs: recipe.selection.carbs,
     vegetables: recipe.selection.vegetables,
@@ -52,7 +53,7 @@ export function recipeSnapshot(recipe: SavedRecipe): { recipe: Recipe; petPlans:
   const predominantProtein = derivePredominantProtein(
     recipe.selection.proteins.map((id) => findItem(id)).filter((it): it is NonNullable<typeof it> => Boolean(it)),
   );
-  const choices = { formulation: recipe.formulation, supplement: recipe.supplement, predominantProtein };
+  const choices = { formulation: recipe.formulation, customFormulation: recipe.customFormulation, supplement: recipe.supplement, predominantProtein };
   const petPlans = pets.map((pet) => ({ pet, plan: buildPetPlan(pet, choices) }));
   return {
     recipe: buildSharedRecipe(petPlans.map((p) => p.plan), recipe.selection, recipe.days),

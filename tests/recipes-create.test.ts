@@ -21,6 +21,14 @@ describe('entrada da API de receitas', () => {
     expect(() => validateBody({ ...validRequest(), formulation: '__proto__' })).toThrow();
   });
 
+  it('aceita proporção personalizada só quando os grupos somam 100%', () => {
+    const custom = { ...validRequest(), formulation: 'personalizada' };
+    expect(validateBody({ ...custom, customFormulation: { meat: 50, organs: 5, carb: 20, vegetables: 25 } })
+      .customFormulation).toEqual({ meat: 50, organs: 5, carb: 20, vegetables: 25 });
+    expect(() => validateBody({ ...custom, customFormulation: { meat: 50, organs: 5, carb: 20, vegetables: 30 } })).toThrow();
+    expect(() => validateBody(custom)).toThrow();
+  });
+
   it('aceita ervas do catálogo e recusa ervas desconhecidas', () => {
     const withHerbs = { ...validRequest(), selection: { ...validRequest().selection, herbs: ['salsinha'] } };
     expect(validateBody(withHerbs).selection.herbs).toEqual(['salsinha']);
