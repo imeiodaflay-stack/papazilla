@@ -140,7 +140,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       compras: buyers.length,
       receitas,
       usuariosComReceita,
-      receitasPorUsuario: usuariosComReceita ? Math.round((receitas / usuariosComReceita) * 10) / 10 : 0,
+      // Receitas por conta criada (Flay, 2026-12-01): divide pelo total de cadastros, não por quem criou receita.
+      receitasPorUsuario: profiles.length ? Math.round((receitas / profiles.length) * 10) / 10 : 0,
       paywallViews: paywallOk ? paywall.length : null,
       paywallUsuarios: paywallOk ? firstPaywall.size : null,
       paywallAbandono: paywallOk ? paywallAbandonoIds.length : null,

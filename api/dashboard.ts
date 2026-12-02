@@ -218,9 +218,9 @@ tr:first-child td{border-top:none}
     </div>
     <div class="kpi-card">
       <div class="kpi-source calc">calculado</div>
-      <div class="kpi-label">Receitas por usuário</div>
+      <div class="kpi-label">Receitas por conta</div>
       <div class="kpi-num" id="val-rpu">—</div>
-      <div class="kpi-desc">Média entre quem criou ao menos uma</div>
+      <div class="kpi-desc">Receitas criadas ÷ contas criadas</div>
     </div>
     <div class="kpi-card c-warn">
       <div class="kpi-source">ao vivo</div>
