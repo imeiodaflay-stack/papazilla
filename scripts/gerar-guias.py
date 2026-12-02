@@ -84,8 +84,8 @@ TEMPLATE = '''<!doctype html>
       <div class="pitch-copy">
       <h2 id="pitch-title">{pitch_title}</h2>
       <p>{pitch}</p>
-      <a class="btn" href="/signup">Cadastrar meu cão grátis</a>
-      <small>Grátis para começar. Assine só quando for cozinhar.</small>
+      <a class="btn" href="/signup">Criar a primeira receita grátis</a>
+      <small>A primeira receita personalizada é grátis. Assine para continuar cozinhando.</small>
       </div>
       <figure class="pitch-phone"><img src="/guias/assets/papazilla-receita-pronta.webp" width="572" height="1150" alt="Tela de receita pronta do app Papazilla: a fornalha da Mocha, com total da receita e quanto pesar de cada ingrediente, cru e pronto." loading="lazy" decoding="async"></figure>
     </section>

@@ -277,7 +277,7 @@ export function AuthScreen() {
               </button>
             </div>
             <p className="auth-reassurance">
-              <span>✓</span> Conta gratuita · seus dados ficam protegidos
+              <span>✓</span> Conta gratuita com a primeira receita grátis · seus dados ficam protegidos
             </p>
           </>
         )}

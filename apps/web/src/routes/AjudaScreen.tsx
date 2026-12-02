@@ -27,7 +27,7 @@ const FAQ = [
   },
   {
     q: 'Preciso pagar para usar o Papazilla?',
-    a: 'Cadastrar seus cães, preencher a anamnese e ler as Curiosidades é gratuito. Criar receitas personalizadas faz parte da assinatura.',
+    a: 'Cadastrar seus cães, preencher a anamnese e ler as Curiosidades é gratuito. A primeira receita personalizada da conta também é grátis. Para criar novas receitas, ajustar ou cozinhar de novo, e para os petiscos Originals, é preciso assinar o Papazilla Anual.',
   },
   {
     q: 'A assinatura renova sozinha?',

@@ -4,7 +4,7 @@ import calculatorIcon from '../assets/icons/calculator.webp';
 import lockedIcon from '../assets/icons/locked.webp';
 import loveIcon from '../assets/icons/love.webp';
 import { ORIGINAL_RECIPES } from '../lib/originalRecipes.js';
-import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
+import { canCreateRecipe, canOpenOriginal, recipeAccess } from '../lib/access.js';
 import { listPets } from '../lib/petsStore.js';
 import { listRecipes } from '../lib/recipeRepository.js';
 import { displayRecipeTitle, latestRecipePhotoPath, relativeTimeLabel } from '../lib/recipeDisplay.js';
@@ -95,7 +95,10 @@ export function PlanejarScreen() {
 
       <section className="fz-card fz-card--soft fz-stack" aria-labelledby="fz-nova" style={{ gap: '0.75rem' }}>
         <h2 id="fz-nova" className="fz-h2">{last ? 'Ou crie uma receita nova' : `Vamos criar a primeira fornalha de ${petNames}?`}</h2>
-        <p className="fz-muted">Você escolhe os ingredientes e o Papazilla calcula a porção de cada um.</p>
+        <p className="fz-muted">
+          Você escolhe os ingredientes e o Papazilla calcula a porção de cada um.
+          {recipeAccess() === 'free' ? ' A primeira receita é por nossa conta.' : ''}
+        </p>
         <button type="button" className="pz-button pz-button--primary wide" onClick={() => gate('/receita', 'recipe', { petIds })}>
           Criar receita nova <span aria-hidden="true">→</span>
         </button>

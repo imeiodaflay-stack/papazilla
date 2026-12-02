@@ -107,8 +107,8 @@ export function OnboardingScreen() {
               Você recebe as quantidades certinhas, salva a receita e depois conta se a turma aprovou.
             </p>
             <p className="onboarding-membership-note">
-              <strong>Conheça primeiro:</strong> cadastrar e cuidar dos perfis dos seus Monstrinhos é
-              gratuito. As receitas personalizadas fazem parte da assinatura.
+              <strong>Primeira receita por nossa conta:</strong> cadastrar os seus Monstrinhos é gratuito, e a
+              primeira receita personalizada também. As próximas fazem parte da assinatura.
             </p>
           </div>
         </article>

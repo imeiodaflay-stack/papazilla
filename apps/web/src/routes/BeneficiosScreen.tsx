@@ -9,7 +9,7 @@ import { getActivePet, listPets, type StoredPet } from '../lib/petsStore.js';
 import { describePet, joinPt } from '../lib/petLabel.js';
 import { findOriginalRecipe } from '../lib/originalRecipes.js';
 import { loadSubscriptionForOwner } from '../lib/subscription.js';
-import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
+import { canCreateRecipe, canOpenOriginal, recipeAccess } from '../lib/access.js';
 import { getUserId } from '../lib/session.js';
 import { AccountAvatarLink } from '../components/AccountAvatarLink.js';
 
@@ -43,7 +43,10 @@ export function BeneficiosScreen() {
   const original = findOriginalRecipe(originalSlug);
   const returnTo = original ? `original:${original.slug}` : 'recipe';
   const destination = original ? `/papa/original/${encodeURIComponent(original.slug)}` : '/receita';
-  const primaryLabel = original ? `Preparar ${original.title}` : 'Criar minha receita personalizada';
+  const freeRecipe = recipeAccess() === 'free';
+  const primaryLabel = original
+    ? `Preparar ${original.title}${freeRecipe && original.kind === 'meal' ? ' grátis' : ''}`
+    : freeRecipe ? 'Criar minha receita grátis' : 'Criar minha receita personalizada';
 
   const benefits = [
     {

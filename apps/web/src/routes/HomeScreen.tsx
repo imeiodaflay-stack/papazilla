@@ -7,7 +7,7 @@ import loveIcon from '../assets/icons/love.webp';
 import zillaChef from '../assets/originals/zilla-chef.webp';
 import { listPets } from '../lib/petsStore.js';
 import { ORIGINAL_RECIPES } from '../lib/originalRecipes.js';
-import { canCreateRecipe, canOpenOriginal } from '../lib/access.js';
+import { canCreateRecipe, canOpenOriginal, recipeAccess } from '../lib/access.js';
 
 const ORIGINAL_LIKES_KEY = 'papazilla.originalLikes';
 
@@ -38,6 +38,7 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const pets = listPets();
   const recipesOpen = canCreateRecipe();
+  const freeRecipe = recipeAccess() === 'free';
   const [likedOriginals, setLikedOriginals] = useState<string[]>(readLikedOriginals);
 
   function createRecipe() {
@@ -78,7 +79,7 @@ export function HomeScreen() {
       <section className="home-personalized-card">
         <img className="home-personalized-card__zilla" src={zillaChef} alt="Zilla vestido de chef" />
         <div className="home-personalized-card__copy">
-          <small>SUA RECEITA</small>
+          <small>{freeRecipe ? 'SUA PRIMEIRA RECEITA É GRÁTIS' : 'SUA RECEITA'}</small>
           <h2>Receita personalizada</h2>
           <p>
             Balanceada para o pet escolhido na próxima etapa, com metodologias usadas por profissionais e
@@ -86,7 +87,7 @@ export function HomeScreen() {
           </p>
         </div>
         <button type="button" className="pz-button pz-button--primary wide" onClick={createRecipe}>
-          Criar uma receita <span aria-hidden="true">→</span>
+          {freeRecipe ? 'Criar minha receita grátis' : 'Criar uma receita'} <span aria-hidden="true">→</span>
         </button>
       </section>
 
