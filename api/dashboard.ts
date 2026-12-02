@@ -78,6 +78,11 @@ h1{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;
 .kpi-num[contenteditable=true]:empty::before{content:'0';color:var(--text-3);pointer-events:none}
 .c-primary .kpi-num{color:var(--coral)}.c-positive .kpi-num{color:var(--sage)}.c-warn .kpi-num{color:var(--amber)}
 .kpi-desc{font-size:11.5px;color:var(--text-3);line-height:1.4}
+.kpi-trend{font-size:11px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums;min-height:14px}
+.kpi-trend.is-up{color:var(--sage)}
+.tr-internal td{opacity:.55}
+.internal-tag{display:inline-block;margin-left:6px;font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;background:var(--cream-2);color:var(--text-2)}
+.notice-warn{color:var(--amber)}
 .kpi-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;
   padding:2px 7px;border-radius:20px;width:fit-content;font-variant-numeric:tabular-nums;margin-top:3px}
 .b-neutral{background:var(--cream-2);color:var(--text-2)}
@@ -183,6 +188,7 @@ tr:first-child td{border-top:none}
       <div class="kpi-source">ao vivo</div>
       <div class="kpi-label">Cadastros no app</div>
       <div class="kpi-num" id="val-cadastros">—</div>
+      <div class="kpi-trend" id="tr-cadastros"></div>
       <div class="kpi-desc">Contas criadas</div>
       <span class="kpi-badge b-neutral" id="badge-cad">—</span>
     </div>
@@ -190,6 +196,7 @@ tr:first-child td{border-top:none}
       <div class="kpi-source">ao vivo</div>
       <div class="kpi-label">Compras realizadas</div>
       <div class="kpi-num" id="val-compras">—</div>
+      <div class="kpi-trend" id="tr-compras"></div>
       <div class="kpi-desc">Pagamentos confirmados</div>
       <span class="kpi-badge b-neutral" id="badge-comp">—</span>
     </div>
@@ -197,6 +204,7 @@ tr:first-child td{border-top:none}
       <div class="kpi-source">ao vivo</div>
       <div class="kpi-label">Pets cadastrados</div>
       <div class="kpi-num" id="val-pets">—</div>
+      <div class="kpi-trend" id="tr-pets"></div>
       <div class="kpi-desc">Usuários com perfil de pet</div>
       <span class="kpi-badge b-neutral" id="badge-pets">—</span>
     </div>
@@ -204,6 +212,7 @@ tr:first-child td{border-top:none}
       <div class="kpi-source">ao vivo</div>
       <div class="kpi-label">Receitas criadas</div>
       <div class="kpi-num" id="val-receitas">—</div>
+      <div class="kpi-trend" id="tr-receitas"></div>
       <div class="kpi-desc">Receitas salvas na base</div>
       <span class="kpi-badge b-neutral" id="badge-rec">—</span>
     </div>
@@ -217,6 +226,7 @@ tr:first-child td{border-top:none}
       <div class="kpi-source">ao vivo</div>
       <div class="kpi-label">Visualizações do paywall</div>
       <div class="kpi-num" id="val-paywall">—</div>
+      <div class="kpi-trend" id="tr-paywall"></div>
       <div class="kpi-desc">Vezes que a tela de assinatura abriu</div>
       <span class="kpi-badge b-neutral" id="badge-pw">—</span>
     </div>
@@ -224,8 +234,25 @@ tr:first-child td{border-top:none}
       <div class="kpi-source calc">calculado</div>
       <div class="kpi-label">Abandono do paywall</div>
       <div class="kpi-num" id="val-pwab">—</div>
+      <div class="kpi-trend" id="tr-pwab"></div>
       <div class="kpi-desc">Pessoas que viram o paywall e não compraram</div>
       <span class="kpi-badge b-neutral" id="badge-pwab">—</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-source">ao vivo</div>
+      <div class="kpi-label">Começaram a fornalha</div>
+      <div class="kpi-num" id="val-forn">—</div>
+      <div class="kpi-trend" id="tr-forn"></div>
+      <div class="kpi-desc">Pessoas que abriram a lista de compras ou foram cozinhar</div>
+      <span class="kpi-badge b-neutral" id="badge-forn">—</span>
+    </div>
+    <div class="kpi-card c-positive">
+      <div class="kpi-source">ao vivo</div>
+      <div class="kpi-label">Guardaram a 1ª fornada</div>
+      <div class="kpi-num" id="val-guard">—</div>
+      <div class="kpi-trend" id="tr-guard"></div>
+      <div class="kpi-desc">Pessoas com comida pronta no estoque ou preparo registrado</div>
+      <span class="kpi-badge b-neutral" id="badge-guard">—</span>
     </div>
     <div class="kpi-card score-card" id="card-mobile">
       <div class="kpi-source calc">manual</div>
@@ -285,6 +312,27 @@ tr:first-child td{border-top:none}
       <div class="f-name">Abandono do paywall</div>
       <div class="f-track"><div class="f-bar bar-amber" id="fb-pwab" style="width:0%"></div><div class="f-tt" id="tt-pwab">—</div></div>
       <div class="f-pct" id="fp-pwab">—</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Ativação da receita grátis — em relação a quem criou receita</div>
+    <div class="f-row">
+      <div class="f-name">Criaram receita</div>
+      <div class="f-track"><div class="f-bar bar-coral" style="width:100%"></div><div class="f-tt" id="tt-a-rec">—</div></div>
+      <div class="f-pct">100%</div>
+    </div>
+    <div class="f-conv"><span class="conv-pill pill-coral" id="cp-a-forn">—</span><span class="conv-text">de quem criou receita começou a fornalha</span></div>
+    <div class="f-row">
+      <div class="f-name">Começaram a fornalha</div>
+      <div class="f-track"><div class="f-bar bar-amber" id="fb-a-forn" style="width:0%"></div><div class="f-tt" id="tt-a-forn">—</div></div>
+      <div class="f-pct" id="fp-a-forn">—</div>
+    </div>
+    <div class="f-conv"><span class="conv-pill pill-sage" id="cp-a-guard">—</span><span class="conv-text">de quem começou guardou a primeira fornada</span></div>
+    <div class="f-row">
+      <div class="f-name">Guardaram a fornada</div>
+      <div class="f-track"><div class="f-bar bar-sage" id="fb-a-guard" style="width:0%"></div><div class="f-tt" id="tt-a-guard">—</div></div>
+      <div class="f-pct" id="fp-a-guard">—</div>
     </div>
   </div>
 
@@ -356,7 +404,8 @@ function updateScoreArc(device){
 }
 
 // Valores do último fetch (pessoas, não exibidos direto nos cards).
-const extra={usuariosComReceita:0,paywallUsuarios:null,paywallAbandono:null};
+const extra={usuariosComReceita:0,paywallUsuarios:null,paywallAbandono:null,forn:null,guard:null,trend:{}};
+function setTrend(id,t){const el=document.getElementById(id);if(!el)return;if(!t){el.textContent='';el.className='kpi-trend';return}el.textContent='+'+t.hoje+' hoje · +'+t.semana+' em 7 dias';el.className='kpi-trend'+(t.semana>0?' is-up':'')}
 
 function update(){
   const vis=getN('val-visitas'),cad=getN('val-cadastros'),pets=getN('val-pets');
@@ -384,6 +433,20 @@ function update(){
   setBadge('badge-pwab', pwab!==null&&pwUsers ? pct(pwab,pwUsers)+' de quem viu' : '—', pwab!==null&&pwUsers&&pwab/pwUsers>.5?'b-warn':'b-neutral');
   setBar('fb-pwab','tt-pwab','fp-pwab',pwab||0,ref);
   setConv('cp-pwab', pwab!==null&&pwUsers?pct(pwab,pwUsers):'—','pill-amber');
+  const forn=extra.forn,guard=extra.guard;
+  setLive('val-forn',forn===null?'—':fmt(forn));
+  setLive('val-guard',guard===null?'—':fmt(guard));
+  setBadge('badge-forn', forn!==null&&autores?pct(forn,autores)+' de quem criou receita':'—', forn!==null&&autores&&forn/autores>.5?'b-positive':'b-neutral');
+  setBadge('badge-guard',guard!==null&&forn?pct(guard,forn)+' de quem começou':'—', guard!==null&&forn&&guard/forn>.5?'b-positive':'b-neutral');
+  document.getElementById('tt-a-rec').textContent=fmt(autores);
+  setBar('fb-a-forn','tt-a-forn','fp-a-forn',forn||0,autores||1);
+  setBar('fb-a-guard','tt-a-guard','fp-a-guard',guard||0,autores||1);
+  setConv('cp-a-forn', forn!==null&&autores?pct(forn,autores):'—','pill-coral');
+  setConv('cp-a-guard',guard!==null&&forn?pct(guard,forn):'—','pill-sage');
+  const tr=extra.trend||{};
+  setTrend('tr-cadastros',tr.cadastros);setTrend('tr-compras',tr.compras);setTrend('tr-pets',tr.pets);
+  setTrend('tr-receitas',tr.receitas);setTrend('tr-paywall',tr.paywallViews);setTrend('tr-pwab',tr.paywallAbandono);
+  setTrend('tr-forn',tr.fornalhaIniciada);setTrend('tr-guard',tr.fornadaGuardada);
   try{localStorage.setItem('pz_vis',document.getElementById('val-visitas').textContent.replace(/\\D/g,''))}catch(e){}
 }
 
@@ -415,6 +478,15 @@ async function fetchStats(){
     extra.paywallUsuarios=d.paywallViews===null||d.paywallViews===undefined?null:(d.paywallUsuarios||0);
     extra.paywallAbandono=d.paywallAbandono===null||d.paywallAbandono===undefined?null:d.paywallAbandono;
     setLive('val-pwab',extra.paywallAbandono===null?'—':fmt(extra.paywallAbandono));
+    extra.forn=d.fornalhaIniciada===undefined?null:d.fornalhaIniciada;
+    extra.guard=d.fornadaGuardada===undefined?null:d.fornadaGuardada;
+    extra.trend=d.trend||{};
+    const tip=document.getElementById('tip-footer');
+    if(tip){
+      const base='Métricas ao vivo via Supabase. Visitas e scores: entrada manual. Paywall: contado a partir de 01/12/2026. Hoje e 7 dias no horário de Brasília.';
+      if(d.exclusaoConfigurada){tip.textContent=base+' '+d.internos+(d.internos===1?' conta interna fora':' contas internas fora')+' dos números.';tip.className='tip'}
+      else{tip.textContent=base+' Atenção: contas internas ainda entram nos números (defina DASHBOARD_EXCLUDE_EMAILS na Vercel).';tip.className='tip notice-warn'}
+    }
     const now=new Date(d.ts||Date.now());
     document.getElementById('ts').textContent=
       now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -498,8 +570,8 @@ async function fetchUsers(){
       loadEl.textContent='Nenhum usuário ainda.';
       return;
     }
-    tbody.innerHTML=d.users.map(u=>'<tr>'
-      +'<td><div class="td-name">'+(u.display_name||'—')+'</div>'
+    tbody.innerHTML=d.users.map(u=>'<tr'+(u.internal?' class="tr-internal"':'')+'>'
+      +'<td><div class="td-name">'+(u.display_name||'—')+(u.internal?'<span class="internal-tag">interna</span>':'')+'</div>'
       +'<div class="td-email">'+(u.email||'—')+'</div></td>'
       +'<td class="td-date">'+fmtDate(u.created_at)+'</td>'
       +'<td>'+subBadge(u.subscription_status)+'</td>'

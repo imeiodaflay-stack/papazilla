@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
+import { excludedEmails } from './_lib/internalAccounts.js';
 
 /**
  * GET /api/dashboard-users?token=DASHBOARD_TOKEN
@@ -52,12 +53,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       petsMap.set(pet.owner_id, list);
     }
 
+    const internalEmails = excludedEmails();
     const users = authUsers.map(u => {
       const profile = profileMap.get(u.id);
       const sub     = subsMap.get(u.id);
       return {
         id:                  u.id,
         email:               u.email ?? null,
+        // Conta interna (DASHBOARD_EXCLUDE_EMAILS): aparece marcada e fica fora das métricas.
+        internal:            Boolean(u.email && internalEmails.has(u.email.toLowerCase())),
         display_name:        profile?.display_name ?? null,
         created_at:          u.created_at,
         subscription_status: (sub as { status?: string } | undefined)?.status ?? null,
