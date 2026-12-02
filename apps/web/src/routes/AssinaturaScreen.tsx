@@ -20,6 +20,7 @@ import {
 } from '../lib/subscription.js';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/contact.js';
 import { hasCookedOnce, hasUsedFreeRecipe } from '../lib/access.js';
+import { recordPaywallView } from '../lib/paywallViews.js';
 import { getUserId } from '../lib/session.js';
 import { getUserProfile } from '../lib/userProfile.js';
 
@@ -108,6 +109,11 @@ export function AssinaturaScreen() {
     setToastMsg(message);
     toastTimer.current = window.setTimeout(() => setToastMsg(null), 3600);
   }
+
+  // Uma visualização por abertura da tela (painel de performance).
+  useEffect(() => {
+    recordPaywallView(returnTo);
+  }, []);
 
   // Na renovação o acesso já está ativo: o Pix só conta como pago quando o
   // fim do período muda.

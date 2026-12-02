@@ -202,17 +202,23 @@ tr:first-child td{border-top:none}
     </div>
     <div class="kpi-card">
       <div class="kpi-source">ao vivo</div>
-      <div class="kpi-label">Cliques no botão de compra</div>
-      <div class="kpi-num" id="val-cliques">—</div>
-      <div class="kpi-desc">Formulário de checkout aberto</div>
-      <span class="kpi-badge b-neutral" id="badge-clic">—</span>
+      <div class="kpi-label">Receitas criadas</div>
+      <div class="kpi-num" id="val-receitas">—</div>
+      <div class="kpi-desc">Receitas salvas na base</div>
+      <span class="kpi-badge b-neutral" id="badge-rec">—</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-source calc">calculado</div>
+      <div class="kpi-label">Receitas por usuário</div>
+      <div class="kpi-num" id="val-rpu">—</div>
+      <div class="kpi-desc">Média entre quem criou ao menos uma</div>
     </div>
     <div class="kpi-card c-warn">
-      <div class="kpi-source calc">calculado</div>
-      <div class="kpi-label">Abandono de carrinho</div>
-      <div class="kpi-num" id="val-abandono">—</div>
-      <div class="kpi-desc">Cliques − compras</div>
-      <span class="kpi-badge b-neutral" id="badge-aban">—</span>
+      <div class="kpi-source">ao vivo</div>
+      <div class="kpi-label">Visualizações do paywall</div>
+      <div class="kpi-num" id="val-paywall">—</div>
+      <div class="kpi-desc">Vezes que a tela de assinatura abriu</div>
+      <span class="kpi-badge b-neutral" id="badge-pw">—</span>
     </div>
     <div class="kpi-card score-card" id="card-mobile">
       <div class="kpi-source calc">manual</div>
@@ -249,28 +255,28 @@ tr:first-child td{border-top:none}
       <div class="f-track"><div class="f-bar bar-sage" id="fb-pets" style="width:0%"></div><div class="f-tt" id="tt-pets">—</div></div>
       <div class="f-pct" id="fp-pets">—</div>
     </div>
-    <div class="f-conv"><span class="conv-pill pill-coral" id="cp-clic">—</span><span class="conv-text">dos cadastros clicam em comprar</span></div>
+    <div class="f-conv"><span class="conv-pill pill-coral" id="cp-rec">—</span><span class="conv-text">dos donos de pet criam a receita grátis</span></div>
     <div class="f-row">
-      <div class="f-name">Cliques no botão</div>
-      <div class="f-track"><div class="f-bar bar-coral" id="fb-clic" style="width:0%"></div><div class="f-tt" id="tt-clic">—</div></div>
-      <div class="f-pct" id="fp-clic">—</div>
+      <div class="f-name">Criaram receita</div>
+      <div class="f-track"><div class="f-bar bar-coral" id="fb-rec" style="width:0%"></div><div class="f-tt" id="tt-rec">—</div></div>
+      <div class="f-pct" id="fp-rec">—</div>
     </div>
-    <div class="f-conv"><span class="conv-pill pill-sage" id="cp-comp">—</span><span class="conv-text">dos cliques convertem em compra</span></div>
+    <div class="f-conv"><span class="conv-pill pill-amber" id="cp-pw">—</span><span class="conv-text">de quem criou receita viu o paywall</span></div>
+    <div class="f-row">
+      <div class="f-name">Viram o paywall</div>
+      <div class="f-track"><div class="f-bar bar-amber" id="fb-pw" style="width:0%"></div><div class="f-tt" id="tt-pw">—</div></div>
+      <div class="f-pct" id="fp-pw">—</div>
+    </div>
+    <div class="f-conv"><span class="conv-pill pill-sage" id="cp-comp">—</span><span class="conv-text">de quem viu o paywall comprou</span></div>
     <div class="f-row">
       <div class="f-name">Compras realizadas</div>
       <div class="f-track"><div class="f-bar bar-sage" id="fb-comp" style="width:0%"></div><div class="f-tt" id="tt-comp">—</div></div>
       <div class="f-pct" id="fp-comp">—</div>
     </div>
-    <div class="f-conv"><span class="conv-pill pill-amber" id="cp-aban">—</span><span class="conv-text">dos cliques abandonam o carrinho</span></div>
-    <div class="f-row">
-      <div class="f-name">Abandono de carrinho</div>
-      <div class="f-track"><div class="f-bar bar-amber" id="fb-aban" style="width:0%"></div><div class="f-tt" id="tt-aban">—</div></div>
-      <div class="f-pct" id="fp-aban">—</div>
-    </div>
   </div>
 
   <div class="footer">
-    <span class="tip" id="tip-footer">Métricas ao vivo via Supabase. Visitas e scores: entrada manual.</span>
+    <span class="tip" id="tip-footer">Métricas ao vivo via Supabase. Visitas e scores: entrada manual. Paywall: contado a partir de 01/12/2026.</span>
     <button class="refresh-btn" onclick="fetchStats()">↻ Atualizar</button>
   </div>
   </div><!-- /tab-metrics -->
@@ -336,26 +342,31 @@ function updateScoreArc(device){
   try{localStorage.setItem('pz_score_'+device,score!==null?String(score):'')}catch(e){}
 }
 
+// Valores do último fetch (pessoas, não exibidos direto nos cards).
+const extra={usuariosComReceita:0,paywallUsuarios:null};
+
 function update(){
   const vis=getN('val-visitas'),cad=getN('val-cadastros'),pets=getN('val-pets');
-  const comp=getN('val-compras'),clic=getN('val-cliques'),aban=getN('val-abandono');
+  const comp=getN('val-compras'),rec=getN('val-receitas'),pwViews=getN('val-paywall');
+  const autores=extra.usuariosComReceita||0;
+  const pwUsers=extra.paywallUsuarios;
   const ref=vis||1;
   document.getElementById('tt-vis').textContent=fmt(vis);
   setBadge('badge-cad',  vis  ? pct(cad,vis)   +' das visitas'   :'—', vis&&cad/vis>.1   ?'b-positive':'b-neutral');
-  setBadge('badge-comp', clic ? pct(comp,clic)  +' dos cliques'  :'—', clic&&comp/clic>.5?'b-positive':'b-neutral');
   setBadge('badge-pets', cad  ? pct(pets,cad)   +' dos cadastros':'—', cad&&pets/cad>.5  ?'b-positive':'b-neutral');
-  setBadge('badge-clic', cad  ? pct(clic,cad)   +' dos cadastros':'—', 'b-neutral');
-  setBadge('badge-aban', clic ? pct(aban,clic)  +' dos cliques'  :'—', clic&&aban/clic>.5?'b-warn':'b-neutral');
+  setBadge('badge-rec',  autores+(autores===1?' usuário':' usuários')+' criaram', 'b-neutral');
+  setBadge('badge-pw',   pwUsers===null?'sem dados ainda':pwUsers+(pwUsers===1?' pessoa':' pessoas'), 'b-neutral');
+  setBadge('badge-comp', pwUsers ? pct(comp,pwUsers)+' de quem viu o paywall':'—', pwUsers&&comp/pwUsers>.1?'b-positive':'b-neutral');
   setBar('fb-cad','tt-cad','fp-cad',cad,ref);
   setBar('fb-pets','tt-pets','fp-pets',pets,ref);
-  setBar('fb-clic','tt-clic','fp-clic',clic,ref);
+  setBar('fb-rec','tt-rec','fp-rec',autores,ref);
+  setBar('fb-pw','tt-pw','fp-pw',pwUsers||0,ref);
   setBar('fb-comp','tt-comp','fp-comp',comp,ref);
-  setBar('fb-aban','tt-aban','fp-aban',aban,ref);
   setConv('cp-cad', vis  ?pct(cad,vis)  :'—','pill-coral');
   setConv('cp-pets',cad  ?pct(pets,cad) :'—','pill-sage');
-  setConv('cp-clic',cad  ?pct(clic,cad) :'—','pill-coral');
-  setConv('cp-comp',clic ?pct(comp,clic):'—','pill-sage');
-  setConv('cp-aban',clic ?pct(aban,clic):'—','pill-amber');
+  setConv('cp-rec', pets ?pct(autores,pets):'—','pill-coral');
+  setConv('cp-pw',  autores&&pwUsers!==null?pct(pwUsers,autores):'—','pill-amber');
+  setConv('cp-comp',pwUsers?pct(comp,pwUsers):'—','pill-sage');
   try{localStorage.setItem('pz_vis',document.getElementById('val-visitas').textContent.replace(/\\D/g,''))}catch(e){}
 }
 
@@ -380,9 +391,11 @@ async function fetchStats(){
     setLive('val-cadastros',fmt(d.cadastros));
     setLive('val-pets',fmt(d.pets));
     setLive('val-compras',fmt(d.compras));
-    setLive('val-cliques',fmt(d.cliques));
-    const aban=Math.max(0,(d.cliques||0)-(d.compras||0));
-    setLive('val-abandono',fmt(aban));
+    setLive('val-receitas',fmt(d.receitas||0));
+    setLive('val-rpu',(d.receitasPorUsuario||0).toLocaleString('pt-BR',{maximumFractionDigits:1}));
+    setLive('val-paywall',d.paywallViews===null||d.paywallViews===undefined?'—':fmt(d.paywallViews));
+    extra.usuariosComReceita=d.usuariosComReceita||0;
+    extra.paywallUsuarios=d.paywallViews===null||d.paywallViews===undefined?null:(d.paywallUsuarios||0);
     const now=new Date(d.ts||Date.now());
     document.getElementById('ts').textContent=
       now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
