@@ -220,6 +220,13 @@ tr:first-child td{border-top:none}
       <div class="kpi-desc">Vezes que a tela de assinatura abriu</div>
       <span class="kpi-badge b-neutral" id="badge-pw">—</span>
     </div>
+    <div class="kpi-card c-warn">
+      <div class="kpi-source calc">calculado</div>
+      <div class="kpi-label">Abandono do paywall</div>
+      <div class="kpi-num" id="val-pwab">—</div>
+      <div class="kpi-desc">Pessoas que viram o paywall e não compraram</div>
+      <span class="kpi-badge b-neutral" id="badge-pwab">—</span>
+    </div>
     <div class="kpi-card score-card" id="card-mobile">
       <div class="kpi-source calc">manual</div>
       <div class="kpi-label">Real Experience Score · Mobile</div>
@@ -272,6 +279,12 @@ tr:first-child td{border-top:none}
       <div class="f-name">Compras realizadas</div>
       <div class="f-track"><div class="f-bar bar-sage" id="fb-comp" style="width:0%"></div><div class="f-tt" id="tt-comp">—</div></div>
       <div class="f-pct" id="fp-comp">—</div>
+    </div>
+    <div class="f-conv"><span class="conv-pill pill-amber" id="cp-pwab">—</span><span class="conv-text">de quem viu o paywall saiu sem comprar</span></div>
+    <div class="f-row">
+      <div class="f-name">Abandono do paywall</div>
+      <div class="f-track"><div class="f-bar bar-amber" id="fb-pwab" style="width:0%"></div><div class="f-tt" id="tt-pwab">—</div></div>
+      <div class="f-pct" id="fp-pwab">—</div>
     </div>
   </div>
 
@@ -343,7 +356,7 @@ function updateScoreArc(device){
 }
 
 // Valores do último fetch (pessoas, não exibidos direto nos cards).
-const extra={usuariosComReceita:0,paywallUsuarios:null};
+const extra={usuariosComReceita:0,paywallUsuarios:null,paywallAbandono:null};
 
 function update(){
   const vis=getN('val-visitas'),cad=getN('val-cadastros'),pets=getN('val-pets');
@@ -367,6 +380,10 @@ function update(){
   setConv('cp-rec', pets ?pct(autores,pets):'—','pill-coral');
   setConv('cp-pw',  autores&&pwUsers!==null?pct(pwUsers,autores):'—','pill-amber');
   setConv('cp-comp',pwUsers?pct(comp,pwUsers):'—','pill-sage');
+  const pwab=extra.paywallAbandono;
+  setBadge('badge-pwab', pwab!==null&&pwUsers ? pct(pwab,pwUsers)+' de quem viu' : '—', pwab!==null&&pwUsers&&pwab/pwUsers>.5?'b-warn':'b-neutral');
+  setBar('fb-pwab','tt-pwab','fp-pwab',pwab||0,ref);
+  setConv('cp-pwab', pwab!==null&&pwUsers?pct(pwab,pwUsers):'—','pill-amber');
   try{localStorage.setItem('pz_vis',document.getElementById('val-visitas').textContent.replace(/\\D/g,''))}catch(e){}
 }
 
@@ -396,6 +413,8 @@ async function fetchStats(){
     setLive('val-paywall',d.paywallViews===null||d.paywallViews===undefined?'—':fmt(d.paywallViews));
     extra.usuariosComReceita=d.usuariosComReceita||0;
     extra.paywallUsuarios=d.paywallViews===null||d.paywallViews===undefined?null:(d.paywallUsuarios||0);
+    extra.paywallAbandono=d.paywallAbandono===null||d.paywallAbandono===undefined?null:d.paywallAbandono;
+    setLive('val-pwab',extra.paywallAbandono===null?'—':fmt(extra.paywallAbandono));
     const now=new Date(d.ts||Date.now());
     document.getElementById('ts').textContent=
       now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});

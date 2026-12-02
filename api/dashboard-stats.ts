@@ -31,6 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { data: recipeRows, error: e4 },
       grantsRes,
       paywallRes,
+      { data: activeRows, error: e5 },
     ] = await Promise.all([
       admin.from('profiles').select('*', { count: 'exact', head: true }),
       admin.from('pets').select('owner_id'),
@@ -38,12 +39,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       admin.from('recipes').select('owner_id'),
       admin.from('free_recipe_grants').select('user_id'),
       admin.from('paywall_views').select('user_id'),
+      admin.from('subscriptions').select('user_id').eq('status', 'active'),
     ]);
 
     if (e1) throw e1;
     if (e2) throw e2;
     if (e3) throw e3;
     if (e4) throw e4;
+    if (e5) throw e5;
     // Tabelas novas (2026-12-01): sem a migration, o painel mostra "—" em vez de quebrar.
     if (grantsRes.error) console.error('[dashboard-stats] free_recipe_grants', grantsRes.error.message);
     if (paywallRes.error) console.error('[dashboard-stats] paywall_views', paywallRes.error.message);
@@ -58,7 +61,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ]);
     const usuariosComReceita = autores.size;
     const paywallViews = paywallRes.error ? null : paywallRes.data?.length ?? 0;
-    const paywallUsuarios = paywallRes.error ? null : new Set((paywallRes.data ?? []).map((r) => r.user_id as string)).size;
+    const viewers = new Set((paywallRes.data ?? []).map((r) => r.user_id as string));
+    const paywallUsuarios = paywallRes.error ? null : viewers.size;
+    // Abandono do paywall: pessoas que viram o paywall e não têm assinatura ativa.
+    const assinantes = new Set((activeRows ?? []).map((r) => r.user_id as string));
+    const paywallAbandono = paywallRes.error ? null : [...viewers].filter((id) => !assinantes.has(id)).length;
 
     return res.status(200).json({
       cadastros: cadastros ?? 0,
@@ -69,6 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       receitasPorUsuario: usuariosComReceita ? Math.round((receitas / usuariosComReceita) * 10) / 10 : 0,
       paywallViews,
       paywallUsuarios,
+      paywallAbandono,
       ts:        new Date().toISOString(),
     });
   } catch (err) {
