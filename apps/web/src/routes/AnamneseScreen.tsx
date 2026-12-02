@@ -395,7 +395,9 @@ function isStepComplete(
     // intolerâncias) saíram em 2026-12-01: a pessoa favorita os ingredientes
     // direto no assistente de receita (Flay).
     case 14:
-      return Boolean(singles.cookingMethod && singles.recipeFormat);
+      // "Como você gostaria de receber sua receita?" saiu em 2026-12-01: a escolha
+      // de cru/pronto/os dois já acontece no assistente de receita (Flay).
+      return Boolean(singles.cookingMethod);
     case 15:
       return Boolean(singles.preferredMeals);
     case 16:
@@ -1192,7 +1194,7 @@ const STEPS: Step[] = [
   {
     eyebrow: 'Preparo',
     title: 'Preferências de preparo',
-    intro: 'Essas respostas viram o padrão sugerido nas próximas receitas.',
+    intro: 'Conte como você costuma preparar a comida do seu cão.',
     body: (ctx) => (
       <>
         <Question first title="Como você costuma cozinhar?">
@@ -1201,14 +1203,6 @@ const STEPS: Step[] = [
             ctx={ctx}
             compact
             options={['Panela com água', 'Vapor', 'Panela de pressão', 'Forno', 'Air fryer', 'Varia conforme o alimento']}
-          />
-        </Question>
-        <Question title="Como você gostaria de receber sua receita?">
-          <SingleCards
-            name="recipeFormat"
-            ctx={ctx}
-            compact
-            options={['Quantidade dos alimentos crus', 'Quantidade dos alimentos prontos', 'Os dois']}
           />
         </Question>
       </>
@@ -1291,10 +1285,7 @@ const STEPS: Step[] = [
               </span>
               <span>
                 <small>Preparo preferido</small>
-                <strong>
-                  {ctx.singles.cookingMethod} ·{' '}
-                  {(ctx.singles.recipeFormat ?? '').toLocaleLowerCase('pt-BR')}
-                </strong>
+                <strong>{ctx.singles.cookingMethod}</strong>
               </span>
               <span>
                 <small>Saúde informada</small>
